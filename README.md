@@ -7,3 +7,7 @@ Settings > Pages > Deploy from a branch > main / (root) > Save.
 
 ## Limitations
 Analytic DPS estimates, not a full combat simulator. Armory sync and unknown item lookup depend on external network/CORS access. JSON import and local character storage are supported. Offline app shell is cached after successful online loading. Mobile browser installation and live deployment remain unverified.
+
+## Combat Simulation Beta
+
+The web preview includes an opt-in browser worker that loads a pinned Poli93/WoWSims 3.3.5a WebAssembly build (about 23 MB), verifies its Git blob hash and submits two independent `raidSimJson` requests using identical encounter settings, talents, rotations and random seed. The worker executes Equipped then Candidate gear, avoiding simultaneous WASM instances on mobile. Results are displayed separately from the analytic estimates. Built-in presets cover Hunter (MM/SV/BM) and Shadow Priest; they use upstream talent/glyph/APL presets and no raid buffs or consumables. Other classes require a full matching single-player Poli93 settings export containing an explicit APL. This integration is experimental: actual browser execution and parity with Warmane combat logs are not yet verified. First run requires an external engine download; fully offline combat simulation is not guaranteed. Source and licenses: https://github.com/Poli93/wotlk and https://github.com/Poli93/poli93.github.io/tree/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk ; see `licenses/`.
