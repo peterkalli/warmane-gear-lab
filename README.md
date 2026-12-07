@@ -23,3 +23,7 @@ Versioned script and worker URLs, a worker build handshake, visible build identi
 ### Simulator build simdb-3
 
 Added 21 upstream combat presets (25 total) and reset/filter preset selection on character/spec change. Upstream talent strings, glyphs, options and APLs are sourced from the pinned source revision. Tank damage is not a survivability score. Unsupported specs require matching exported settings; healing throughput is outside this DPS comparison. New presets have not all been executed against WASM yet.
+
+### Gear stats build gearstats-1
+
+1581 weapon/relic/shield records from the pinned Poli93 WotLK database are embedded in the app. For recognized weapon IDs, the authoritative static fields replace stale automatic Armory/tooltip/cache data during rendering, library seeding and metadata merges. Actual gems, enchants, slots and explicit manual or already-enhanced overrides are preserved. The stat comparison shows gear stats, not total character AP with talent/buff conversions. Regression: Shadow's Edge (49888), Cryptmaker (49919/50603) have zero direct AP; normal Cryptmaker has 16 less Strength, heroic the same Strength, before enhancements. Full browser execution and Warmane-specific custom stats are not verified.
