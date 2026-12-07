@@ -15,3 +15,7 @@ The web preview includes an opt-in browser worker that loads a pinned Poli93/WoW
 ### Combat database fix
 
 The worker loads the pinned upstream `db.json` and, only for unresolved IDs, `leftover_db.json`, verifies their Git blob hashes and attaches the selected item, gem and enchant definitions to each `Player.database` request. Unknown IDs block the comparison with an explicit error rather than silently dropping gear. The database-selection regression was checked against the actual upstream data (including item 50661 and all 17 demo equipment IDs); browser/WASM end-to-end execution and Warmane combat parity are still unverified. First use needs network access to the pinned databases.
+
+### Simulator build simdb-2
+
+Versioned script and worker URLs, a worker build handshake, visible build identifier, and network-first application code caching prevent obsolete simulation code from being silently reused. Offline fallback requires a matching cached asset. No character storage is cleared.

@@ -565,9 +565,10 @@
    See licenses/GO-LICENSE.txt and licenses/WOWSIMS-LICENSE.txt. */
 const ENGINE_URL='https://raw.githubusercontent.com/Poli93/poli93.github.io/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk/lib.wasm';
 const ENGINE_SHA='593dc977634b7eef5112cabf462e8f07f4110de5';
+const BUILD="simdb-2";
 let ready=false;
 const fail=e=>postMessage({kind:'error',message:String(e?.message||e)});
-globalThis.wasmready=()=>{if(typeof globalThis.raidSimJson!=='function'){fail('This engine does not expose raidSimJson');return;}ready=true;postMessage({kind:'ready'});};
+globalThis.wasmready=()=>{if(typeof globalThis.raidSimJson!=='function'){fail('This engine does not expose raidSimJson');return;}ready=true;postMessage({kind:'ready',build:BUILD});};
 async function boot(){
   postMessage({kind:'status',message:'Downloading pinned Poli93 engine (about 23 MB)…'});
   const response=await fetch(ENGINE_URL,{credentials:'omit'});
@@ -630,6 +631,7 @@ async function attachSimDatabase(request){
   }
   if(resolved.missing.length)throw Error('Combat simulation cannot run: missing upstream definitions for '+resolved.missing.join(', ')+'. No gear was removed. Use an item supported by this engine.');
   player.database=resolved.database;
+  postMessage({kind:'status',message:'Verified '+resolved.database.items.length+' items, '+resolved.database.gems.length+' gems and '+resolved.database.enchants.length+' enchants for '+BUILD+'.'});
 }
 
 self.onmessage=async e=>{if(e.data?.kind!=='run')return;if(!ready){fail('Engine not ready');return;}try{
@@ -638,7 +640,7 @@ self.onmessage=async e=>{if(e.data?.kind!=='run')return;if(!ready){fail('Engine 
   const result=globalThis.raidSimJson(JSON.stringify(e.data.request));
   if(typeof result!=='string')throw Error('Simulator rejected request JSON');
   const parsed=JSON.parse(result);
-  if(parsed.errorResult||parsed.error_result){const message=String(parsed.errorResult||parsed.error_result);console.error(message);throw Error(message.split(/\nStack Trace:/i)[0].trim());}
+  if(parsed.errorResult||parsed.error_result){const message=String(parsed.errorResult||parsed.error_result);console.error(message);throw Error('Engine '+BUILD+' (database: '+e.data.request.raid.parties[0].players[0].database.items.length+' items): '+message.split(/\nStack Trace:/i)[0].trim());}
   const metrics=(parsed.raidMetrics||parsed.raid_metrics);
   const unit=metrics?.parties?.[0]?.players?.[0]?.dps;
   if(!unit||!Number.isFinite(unit.avg)||unit.avg<=0)throw Error('No positive player DPS returned; check rotation and encounter');

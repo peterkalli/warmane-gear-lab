@@ -3,6 +3,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
+const BUILD="simdb-2";
 const panel=$("simBeta");
 if(!panel)return;
 const classes={druid:1,hunter:2,mage:3,paladin:4,priest:5,rogue:6,shaman:7,warlock:8,warrior:9,deathknight:10};
@@ -13,7 +14,7 @@ const enumValue=(x,map,prefix="")=>{if(typeof x==="number"||/^\d+$/.test(String(
 const copy=x=>JSON.parse(JSON.stringify(x));
 let template=null,worker=null,serial=0,timeout=null,loaded=null,lastSignature=null,busy=false;
 const fmt=x=>Number(x).toLocaleString("en-US",{maximumFractionDigits:0});
-function status(t,error=false){$("simBetaStatus").textContent=t;$("simBetaStatus").style.color=error?"var(--red)":"";}
+function status(t,error=false){$("simBetaStatus").textContent="["+BUILD+"] "+t;$("simBetaStatus").style.color=error?"var(--red)":"";}
 function setBusy(x){busy=x;$("simBetaRun").disabled=x;$("simBetaCancel").disabled=!x;$("simBetaFile").disabled=x;$("simBetaPreset").disabled=x;$("simBetaIterations").disabled=x;$("simBetaDuration").disabled=x;}
 function stop(){if(worker)worker.terminate();worker=null;clearTimeout(timeout);timeout=null;serial++;setBusy(false);}
 function getSnapshot(){if(typeof window.gearLabSimInputs!=="function")throw Error("Gear Lab has not initialized");const s=window.gearLabSimInputs();if(!s?.name)throw Error("Import a character first.");if(s.unassigned)throw Error("Resolve all equipment slots before simulating.");if(!s.valid)throw Error("Resolve incompatible or duplicate equipment first.");if(!s.equipped?.items?.some(x=>x.id)||!s.candidate?.items?.some(x=>x.id))throw Error("No equipment to simulate.");return s;}
@@ -79,7 +80,7 @@ $("simBetaRun").addEventListener("click",async()=>{
   const a=copy(setup.req),b=copy(setup.req);
   a.raid.parties[0].players[0].equipment=copy(s.equipped);b.raid.parties[0].players[0].equipment=copy(s.candidate);
   if(!window.Worker||!window.WebAssembly||!window.isSecureContext)throw Error("A secure browser with WebAssembly and Web Workers is required.");
-  worker=new Worker("./sim-worker.js");let first=null;
+  worker=new Worker("./sim-worker.js?v="+BUILD);let first=null;
   function deadline(){clearTimeout(timeout);timeout=setTimeout(()=>{if(serial===generation){stop();status("Simulator timed out. Try fewer iterations or check the network.",true);}},240000);}
   function fail(t){if(serial!==generation)return;stop();status(t,true);}
   worker.onerror=e=>fail("Worker error: "+(e.message||"Unable to load engine"));
@@ -88,7 +89,7 @@ $("simBetaRun").addEventListener("click",async()=>{
    const d=e.data;
    if(d.kind==="error"){fail(d.message);return;}
    if(d.kind==="status"){status(d.message);return;}
-   if(d.kind==="ready"){status("Simulating Equipped gear · "+setup.iterations+" iterations…");deadline();worker.postMessage({kind:"run",id:"a",request:a});return;}
+   if(d.kind==="ready"){if(d.build!==BUILD){fail("Outdated simulator worker. Reload the page and try again.");return;}status("Simulating Equipped gear · "+setup.iterations+" iterations…");deadline();worker.postMessage({kind:"run",id:"a",request:a});return;}
    if(d.kind!=="result")return;
    if(d.id==="a"&&!first){first=d.metrics;status("Simulating Candidate gear · "+setup.iterations+" iterations…");deadline();worker.postMessage({kind:"run",id:"b",request:b});return;}
    if(d.id==="b"&&first){
