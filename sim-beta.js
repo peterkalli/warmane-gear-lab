@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD="simdb-2";
+const BUILD="simdb-3";
 const panel=$("simBeta");
 if(!panel)return;
 const classes={druid:1,hunter:2,mage:3,paladin:4,priest:5,rogue:6,shaman:7,warlock:8,warrior:9,deathknight:10};
@@ -12,7 +12,7 @@ const professions={alchemy:1,blacksmithing:2,enchanting:3,engineering:4,herbalis
 const clean=x=>String(x??"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const enumValue=(x,map,prefix="")=>{if(typeof x==="number"||/^\d+$/.test(String(x)))return Number(x);let k=clean(x);if(prefix&&k.startsWith(prefix))k=k.slice(prefix.length);return map[k]||0;};
 const copy=x=>JSON.parse(JSON.stringify(x));
-let template=null,worker=null,serial=0,timeout=null,loaded=null,lastSignature=null,busy=false;
+let template=null,worker=null,serial=0,timeout=null,loaded=null,lastSignature=null,busy=false,lastCharacter=null;
 const fmt=x=>Number(x).toLocaleString("en-US",{maximumFractionDigits:0});
 function status(t,error=false){$("simBetaStatus").textContent="["+BUILD+"] "+t;$("simBetaStatus").style.color=error?"var(--red)":"";}
 function setBusy(x){busy=x;$("simBetaRun").disabled=x;$("simBetaCancel").disabled=!x;$("simBetaFile").disabled=x;$("simBetaPreset").disabled=x;$("simBetaIterations").disabled=x;$("simBetaDuration").disabled=x;}
@@ -20,7 +20,20 @@ function stop(){if(worker)worker.terminate();worker=null;clearTimeout(timeout);t
 function getSnapshot(){if(typeof window.gearLabSimInputs!=="function")throw Error("Gear Lab has not initialized");const s=window.gearLabSimInputs();if(!s?.name)throw Error("Import a character first.");if(s.unassigned)throw Error("Resolve all equipment slots before simulating.");if(!s.valid)throw Error("Resolve incompatible or duplicate equipment first.");if(!s.equipped?.items?.some(x=>x.id)||!s.candidate?.items?.some(x=>x.id))throw Error("No equipment to simulate.");return s;}
 function signature(s){return JSON.stringify([s.name,s.classKey,s.race,s.spec,s.equipped,s.candidate,$("simBetaPreset").value,$("simBetaIterations").value,$("simBetaDuration").value]);}
 function invalidate(){if(!lastSignature)return;let now;try{now=signature(getSnapshot());}catch(e){now=null;}if(now!==lastSignature){$("simBetaResults").hidden=true;lastSignature=null;if(!busy)status("Configuration changed. Run a new comparison.");}}
-new MutationObserver(invalidate).observe($("gearRows"),{childList:true,subtree:true});
+function syncCharacter(){
+ const s=window.gearLabSimInputs?.();if(!s?.name)return;
+ const key=JSON.stringify([s.name,s.classKey,s.race,s.spec]);
+ if(lastCharacter!==null&&key!==lastCharacter){
+  if(busy)stop();
+  template=null;$("simBetaFile").value="";$("simBetaPreset").value="auto";
+  $("simBetaResults").hidden=true;lastSignature=null;
+  status("Character/spec changed: "+s.name+" · "+s.spec+". Auto preset selected.");
+ }
+ lastCharacter=key;
+ for(const o of $("simBetaPreset").options){if(o.value!=="auto"&&o.value!=="custom"){o.hidden=!o.value.startsWith(s.classKey+":");o.disabled=o.hidden;}}
+}
+new MutationObserver(()=>{syncCharacter();invalidate();}).observe($("gearRows"),{childList:true,subtree:true});
+syncCharacter();
 for(const id of ["simBetaPreset","simBetaIterations","simBetaDuration"])$(id).addEventListener("change",invalidate);
 $("simBetaFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];template=null;$("simBetaResults").hidden=true;lastSignature=null;
@@ -37,9 +50,9 @@ function requestFromTemplate(x){
 async function requestFor(s){
  let selected=$("simBetaPreset").value,req,label;
  if(selected==="auto"){
-  const k=clean(s.spec);
-  selected=s.classKey==="hunter"?({marksmanship:"hunter:mm",survival:"hunter:sv",beastmastery:"hunter:bm"}[k]):s.classKey==="priest"&&k==="shadow"?"priest:shadow":null;
-  if(!selected)throw Error("No built-in combat preset for this specialization yet. Import full Poli93 simulator settings with an explicit APL rotation.");
+  const key=s.classKey+":"+clean(s.spec);
+  selected=({"hunter:marksmanship":"hunter:mm","hunter:survival":"hunter:sv","hunter:beastmastery":"hunter:bm"})[key]||key;
+  if(!(["deathknight:blood","deathknight:frost","deathknight:unholy","druid:balance","druid:feralcombat","druid:feraltank","hunter:bm","hunter:mm","hunter:sv","mage:arcane","mage:fire","mage:frost","paladin:protection","paladin:retribution","priest:shadow","rogue:assassination","rogue:combat","shaman:elemental","shaman:enhancement","warlock:affliction","warlock:demonology","warlock:destruction","warrior:arms","warrior:fury","warrior:protection"]).includes(selected))throw Error("No built-in damage preset for "+s.spec+" ("+s.classKey+"). Select a supported damage specialization or import matching full simulator settings with an explicit APL. Healing throughput is not a DPS comparison.");
  }
  if(selected==="custom"){
   if(!template)throw Error("Select a full Poli93 settings JSON file first.");
@@ -54,7 +67,7 @@ async function requestFor(s){
   const prof=(s.professions||[]).map(x=>enumValue(x?.name??x,professions)).filter(Boolean);
   if(prof[0])player.profession1=prof[0];if(prof[1])player.profession2=prof[1];
   req={raid:{parties:[{players:[player]}],numActiveParties:1},encounter:copy(loaded.encounter),simOptions:{}};
-  label=preset.name+" · upstream preset · no raid buffs/consumables";
+  label=preset.name+" · upstream talents/APL (not imported exact talents) · no raid buffs/consumables"+(preset.role==="tank"?" · tank damage only":"");
  }
  const p=req.raid.parties[0].players[0];
  if(enumValue(p.class,classes,"class")!==classes[s.classKey])throw Error("Imported simulator class does not match the character.");
@@ -71,7 +84,7 @@ async function requestFor(s){
  return {req,label,duration,iterations};
 }
 $("simBetaRun").addEventListener("click",async()=>{
- if(busy)return;
+ syncCharacter();if(busy)return;
  $("simBetaResults").hidden=true;lastSignature=null;setBusy(true);
  const generation=++serial;
  try{

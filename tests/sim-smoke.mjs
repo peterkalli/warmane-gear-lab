@@ -25,7 +25,7 @@ if (!isMainThread) {
         try{
           if(d.kind==='status'&&d.message.includes('Verified 17 items'))verified=true;
           if(d.kind==='error')throw Error(d.message);
-          if(d.kind==='ready'){assert.equal(d.build,'simdb-2');worker.postMessage({kind:'run',id:'a',request});}
+          if(d.kind==='ready'){assert.equal(d.build,'simdb-3');worker.postMessage({kind:'run',id:'a',request});}
           if(d.kind==='result'){assert.ok(verified);assert.ok(d.metrics.avg>0);finish();}
         }catch(e){finish(e);}
       });

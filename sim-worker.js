@@ -565,7 +565,7 @@
    See licenses/GO-LICENSE.txt and licenses/WOWSIMS-LICENSE.txt. */
 const ENGINE_URL='https://raw.githubusercontent.com/Poli93/poli93.github.io/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk/lib.wasm';
 const ENGINE_SHA='593dc977634b7eef5112cabf462e8f07f4110de5';
-const BUILD="simdb-2";
+const BUILD="simdb-3";
 let ready=false;
 const fail=e=>postMessage({kind:'error',message:String(e?.message||e)});
 globalThis.wasmready=()=>{if(typeof globalThis.raidSimJson!=='function'){fail('This engine does not expose raidSimJson');return;}ready=true;postMessage({kind:'ready',build:BUILD});};
