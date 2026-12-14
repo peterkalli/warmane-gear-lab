@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD="simdb-3";
+const BUILD="simdb-4";
 const panel=$("simBeta");
 if(!panel)return;
 const classes={druid:1,hunter:2,mage:3,paladin:4,priest:5,rogue:6,shaman:7,warlock:8,warrior:9,deathknight:10};
@@ -15,10 +15,10 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 let template=null,worker=null,serial=0,timeout=null,loaded=null,lastSignature=null,busy=false,lastCharacter=null;
 const fmt=x=>Number(x).toLocaleString("en-US",{maximumFractionDigits:0});
 function status(t,error=false){$("simBetaStatus").textContent="["+BUILD+"] "+t;$("simBetaStatus").style.color=error?"var(--red)":"";}
-function setBusy(x){busy=x;$("simBetaRun").disabled=x;$("simBetaCancel").disabled=!x;$("simBetaFile").disabled=x;$("simBetaPreset").disabled=x;$("simBetaIterations").disabled=x;$("simBetaDuration").disabled=x;}
+function setBusy(x){busy=x;$("simPool").disabled=x;$("simEnvironment").disabled=x;$("simBetaRun").disabled=x;$("simBetaCancel").disabled=!x;$("simBetaFile").disabled=x;$("simBetaPreset").disabled=x;$("simBetaIterations").disabled=x;$("simBetaDuration").disabled=x;}
 function stop(){if(worker)worker.terminate();worker=null;clearTimeout(timeout);timeout=null;serial++;setBusy(false);}
-function getSnapshot(){if(typeof window.gearLabSimInputs!=="function")throw Error("Gear Lab has not initialized");const s=window.gearLabSimInputs();if(!s?.name)throw Error("Import a character first.");if(s.unassigned)throw Error("Resolve all equipment slots before simulating.");if(!s.valid)throw Error("Resolve incompatible or duplicate equipment first.");if(!s.equipped?.items?.some(x=>x.id)||!s.candidate?.items?.some(x=>x.id))throw Error("No equipment to simulate.");return s;}
-function signature(s){return JSON.stringify([s.name,s.classKey,s.race,s.spec,s.equipped,s.candidate,$("simBetaPreset").value,$("simBetaIterations").value,$("simBetaDuration").value]);}
+function getSnapshot(){if(typeof window.gearLabSimInputs!=="function")throw Error("Gear Lab has not initialized");const s=window.gearLabSimInputs();if(!s?.name)throw Error("Import a character first.");if(Number(s.level)&&Number(s.level)!==80)throw Error("Combat presets require level 80.");if(s.unassigned)throw Error("Resolve all equipment slots before simulating.");if(!s.valid)throw Error("Resolve incompatible or duplicate equipment first.");if(!s.equipped?.items?.some(x=>x.id)||!s.candidate?.items?.some(x=>x.id))throw Error("No equipment to simulate.");return s;}
+function signature(s){return JSON.stringify([s.name,s.classKey,s.race,s.spec,s.level,s.professions,s.pool,$("simEnvironment").value,s.equipped,s.candidate,$("simBetaPreset").value,$("simBetaIterations").value,$("simBetaDuration").value]);}
 function invalidate(){if(!lastSignature)return;let now;try{now=signature(getSnapshot());}catch(e){now=null;}if(now!==lastSignature){$("simBetaResults").hidden=true;lastSignature=null;if(!busy)status("Configuration changed. Run a new comparison.");}}
 function syncCharacter(){
  const s=window.gearLabSimInputs?.();if(!s?.name)return;
@@ -34,7 +34,7 @@ function syncCharacter(){
 }
 new MutationObserver(()=>{syncCharacter();invalidate();}).observe($("gearRows"),{childList:true,subtree:true});
 syncCharacter();
-for(const id of ["simBetaPreset","simBetaIterations","simBetaDuration"])$(id).addEventListener("change",invalidate);
+for(const id of ["simBetaPreset","simBetaIterations","simBetaDuration","simEnvironment"])$(id).addEventListener("change",invalidate);
 $("simBetaFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];template=null;$("simBetaResults").hidden=true;lastSignature=null;
  if(!file)return;
@@ -67,57 +67,123 @@ async function requestFor(s){
   const prof=(s.professions||[]).map(x=>enumValue(x?.name??x,professions)).filter(Boolean);
   if(prof[0])player.profession1=prof[0];if(prof[1])player.profession2=prof[1];
   req={raid:{parties:[{players:[player]}],numActiveParties:1},encounter:copy(loaded.encounter),simOptions:{}};
-  label=preset.name+" · upstream talents/APL (not imported exact talents) · no raid buffs/consumables"+(preset.role==="tank"?" · tank damage only":"");
+  const environment=$("simEnvironment").value;
+  if(environment!=="solo"){
+   req.raid.buffs={giftOfTheWild:2,powerWordFortitude:2,strengthOfEarthTotem:2,arcaneBrilliance:true,divineSpirit:true,trueshotAura:true,leaderOfThePack:1,icyTalons:true,totemOfWrath:true,moonkinAura:2,wrathOfAirTotem:true,sanctifiedRetribution:true,bloodlust:true,strengthOfWrynn:environment==="icc"};
+   req.raid.debuffs={judgementOfWisdom:true,faerieFire:2,curseOfElements:true,heartOfTheCrusader:true,shadowMastery:true,bloodFrenzy:true,mangle:true,sunderArmor:true};
+   player.buffs={blessingOfKings:true,blessingOfMight:2,blessingOfWisdom:2,vampiricTouch:true};
+  }
+  label=preset.name+" · upstream talents/APL (not imported exact talents) · "+$("simEnvironment").selectedOptions[0].textContent+" · no consumables"+(preset.role==="tank"?" · tank damage only":"");
  }
  const p=req.raid.parties[0].players[0];
  if(enumValue(p.class,classes,"class")!==classes[s.classKey])throw Error("Imported simulator class does not match the character.");
  const knownRace=enumValue(s.race,races,"race"),presetRace=enumValue(p.race,races,"race");
  if(!presetRace)throw Error("Simulation race missing.");
  if(knownRace&&knownRace!==presetRace)throw Error("Imported simulator race does not match the character.");
+ p.class=classes[s.classKey];p.race=presetRace;
+ for(const field of ["profession1","profession2"])if(p[field])p[field]=enumValue(p[field],professions);
  if(!p.talentsString||!p.rotation?.priorityList?.length)throw Error("Choose an explicit APL rotation and talents in Poli93 and export Full Settings, or paste a single-player RaidSimRequest.");
  if(!req.encounter.targets?.length)throw Error("Encounter has no target.");
  p.name=s.name;p.enableItemSwap=false;delete p.itemSwap;
  const duration=Number($("simBetaDuration").value),iterations=Number($("simBetaIterations").value);
  if(![60,120,180,300,600].includes(duration)||![100,500,1000,3000,6000].includes(iterations))throw Error("Invalid simulation settings");
  Object.assign(req.encounter,{duration,durationVariation:0,useHealth:false});
- req.simOptions={iterations,randomSeed:"20261207"};
+ req.simOptions={saveAllValues:true,iterations,randomSeed:"20261207"};
  return {req,label,duration,iterations};
 }
-$("simBetaRun").addEventListener("click",async()=>{
+// The same seed schedules matching iterations. Use the observed variance
+// of their differences, including covariance between the two runs.
+function pairedInterval(a,b,n){
+ if(a?.length!==n||b?.length!==n||n<2)return null;
+ let mean=0,m2=0;
+ for(let i=0;i<n;i++){
+  const diff=b[i]-a[i],delta=diff-mean;
+  if(!Number.isFinite(diff))return null;
+  mean+=delta/(i+1);
+  m2+=delta*(diff-mean);
+ }
+ const half=1.96*Math.sqrt(Math.max(0,m2)/(n*(n-1)));
+ return {low:mean-half,high:mean+half};
+}
+const signed=n=>(n>0?"+":"")+n.toFixed(2);
+function verdict(ci){
+ if(!ci)return "Uncertainty unavailable";
+ if(ci.low===0&&ci.high===0)return "No observed difference";
+ return ci.low>0?"Likely gain":ci.high<0?"Likely loss":"Too close to call";
+}
+function present(rows,setup,s,pool,sig){
+ const first=rows[0].metrics;
+ for(const r of rows){
+  r.delta=r.metrics.avg-first.avg;
+  r.ci=pairedInterval(first.values,r.metrics.values,setup.iterations);
+ }
+ if(pool)rows.sort((a,b)=>b.metrics.avg-a.metrics.avg);
+ const top=pool?rows[0]:rows[1],delta=top.delta;
+ const uncertain=top.ci&&top.ci.low<=0&&top.ci.high>=0;
+ const color=uncertain||!delta?"var(--text)":delta>0?"var(--green)":"var(--red)";
+ $("simBetaEquipped").textContent=first.avg.toFixed(2);
+ $("simBetaCandidate").previousElementSibling.textContent=pool?"Highest mean DPS":"Simulated Candidate DPS";
+ $("simBetaCandidate").textContent=top.metrics.avg.toFixed(2);
+ $("simBetaGain").textContent=signed(100*delta/first.avg)+"%";
+ $("simBetaDelta").textContent=signed(delta)+" DPS";
+ $("simBetaGain").style.color=$("simBetaDelta").style.color=color;
+ $("simBetaSpread").textContent=verdict(top.ci)+(top.ci?" · Approx. 95% interval vs Equipped ["+signed(top.ci.low)+", "+signed(top.ci.high)+"] DPS. ":" ")+(pool?"Intervals are per comparison. Recheck the top set separately. ":"")+"Covers simulation noise only. Missing enchants, gems and server differences can change the outcome.";
+ $("simBetaResultLabel").textContent=s.name+" · "+setup.label+" · "+setup.iterations+" fights/set · "+setup.duration+" s · matched seeds";
+ const ranking=$("simRanking");ranking.replaceChildren();
+ if(pool){
+  const table=document.createElement("table");
+  const head=table.createTHead().insertRow();
+  for(const name of ["Changes","DPS","Δ DPS vs equipped","Result",""]){const th=document.createElement("th");th.textContent=name;head.append(th);}
+  const body=table.createTBody();
+  for(const row of rows){
+   const tr=body.insertRow();
+   for(const v of [row.label,row.metrics.avg.toFixed(2),signed(row.delta),verdict(row.ci)])tr.insertCell().textContent=v;
+   const button=document.createElement("button");button.textContent="Apply";button.className="compact";
+   button.onclick=()=>{if(signature(getSnapshot())===sig)window.gearLabApplySet(row.gear);};
+   tr.insertCell().append(button);
+  }
+  ranking.append(table);
+ }
+ lastSignature=sig;$("simBetaResults").hidden=false;
+ status("Finished · "+rows.length+" sets compared.");
+}
+async function run(pool){
  syncCharacter();if(busy)return;
  $("simBetaResults").hidden=true;lastSignature=null;setBusy(true);
  const generation=++serial;
  try{
-  const s=getSnapshot(),sig=signature(s);status("Preparing simulation inputs…");
+  const s=getSnapshot(),sig=signature(s);
+  const rows=pool?window.gearLabPool():[{equipment:s.equipped},{equipment:s.candidate}];
+  if(rows.length<2||JSON.stringify(rows[0].equipment)!==JSON.stringify(s.equipped))throw Error("Check equipped gear and choose at least one valid alternative.");
+  status("Preparing "+rows.length+" gear sets…");
   const setup=await requestFor(s);if(serial!==generation)return;
-  const a=copy(setup.req),b=copy(setup.req);
-  a.raid.parties[0].players[0].equipment=copy(s.equipped);b.raid.parties[0].players[0].equipment=copy(s.candidate);
   if(!window.Worker||!window.WebAssembly||!window.isSecureContext)throw Error("A secure browser with WebAssembly and Web Workers is required.");
-  worker=new Worker("./sim-worker.js?v="+BUILD);let first=null;
-  function deadline(){clearTimeout(timeout);timeout=setTimeout(()=>{if(serial===generation){stop();status("Simulator timed out. Try fewer iterations or check the network.",true);}},240000);}
+  worker=new Worker("./sim-worker.js?v="+BUILD);
+  let index=0;
   function fail(t){if(serial!==generation)return;stop();status(t,true);}
+  function deadline(){clearTimeout(timeout);timeout=setTimeout(()=>fail("Simulator timed out. Try fewer iterations or check the network."),240000);}
+  function next(){
+   if(signature(getSnapshot())!==sig)throw Error("Gear or settings changed. Run again.");
+   if(index===rows.length){present(rows,setup,s,pool,sig);stop();return;}
+   const request=copy(setup.req);
+   request.raid.parties[0].players[0].equipment=rows[index].equipment;
+   deadline();worker.postMessage({kind:"run",id:String(index),request});
+  }
   worker.onerror=e=>fail("Worker error: "+(e.message||"Unable to load engine"));
   worker.onmessage=e=>{
    if(serial!==generation)return;
    const d=e.data;
-   if(d.kind==="error"){fail(d.message);return;}
-   if(d.kind==="status"){status(d.message);return;}
-   if(d.kind==="ready"){if(d.build!==BUILD){fail("Outdated simulator worker. Reload the page and try again.");return;}status("Simulating Equipped gear · "+setup.iterations+" iterations…");deadline();worker.postMessage({kind:"run",id:"a",request:a});return;}
-   if(d.kind!=="result")return;
-   if(d.id==="a"&&!first){first=d.metrics;status("Simulating Candidate gear · "+setup.iterations+" iterations…");deadline();worker.postMessage({kind:"run",id:"b",request:b});return;}
-   if(d.id==="b"&&first){
-    const second=d.metrics;stop();
-    let now;try{now=signature(getSnapshot());}catch(_){now=null;}
-    if(now!==sig){status("Gear or settings changed while running. Run again.");return;}
-    const delta=second.avg-first.avg,pct=100*delta/first.avg,color=delta>0?"var(--green)":delta<0?"var(--red)":"var(--text)",signed=(n,d=0)=>(n>0?"+":"")+n.toFixed(d);
-    $("simBetaEquipped").textContent=fmt(first.avg);$("simBetaCandidate").textContent=fmt(second.avg);$("simBetaGain").textContent=signed(pct,2)+"%";$("simBetaGain").style.color=color;$("simBetaDelta").textContent=signed(delta)+" DPS";$("simBetaDelta").style.color=color;
-    $("simBetaSpread").textContent="Per-fight DPS standard deviation: Equipped "+(Number.isFinite(first.stdev)?fmt(first.stdev):"—")+" · Candidate "+(Number.isFinite(second.stdev)?fmt(second.stdev):"—")+". Not the uncertainty of the gear difference.";
-    $("simBetaResultLabel").textContent=s.name+" · "+setup.label+" · "+setup.iterations+" iterations per set · "+setup.duration+" s · identical RNG seed";
-    lastSignature=sig;$("simBetaResults").hidden=false;status("Comparison finished. Engine output shown separately from the analytic estimate.");
-   }
+   try{
+    if(d.kind==="error")throw Error(d.message);
+    if(d.kind==="status"){status("Set "+(index+1)+"/"+rows.length+" · "+d.message);return;}
+    if(d.kind==="ready"){if(d.build!==BUILD)throw Error("Outdated worker. Reload and retry.");next();}
+    if(d.kind==="result"&&d.id===String(index)){rows[index++].metrics=d.metrics;next();}
+   }catch(error){fail(error.message);}
   };
   deadline();
  }catch(e){if(serial===generation){stop();status(e.message||String(e),true);}}
-});
+}
+$("simBetaRun").addEventListener("click",()=>run(false));
+$("simPool").addEventListener("click",()=>run(true));
 $("simBetaCancel").addEventListener("click",()=>{stop();status("Simulation cancelled.");});
 })();

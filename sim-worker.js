@@ -565,13 +565,13 @@
    See licenses/GO-LICENSE.txt and licenses/WOWSIMS-LICENSE.txt. */
 const ENGINE_URL='https://raw.githubusercontent.com/Poli93/poli93.github.io/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk/lib.wasm';
 const ENGINE_SHA='593dc977634b7eef5112cabf462e8f07f4110de5';
-const BUILD="simdb-3";
+const BUILD="simdb-4";
 let ready=false;
 const fail=e=>postMessage({kind:'error',message:String(e?.message||e)});
 globalThis.wasmready=()=>{if(typeof globalThis.raidSimJson!=='function'){fail('This engine does not expose raidSimJson');return;}ready=true;postMessage({kind:'ready',build:BUILD});};
 async function boot(){
   postMessage({kind:'status',message:'Downloading pinned Poli93 engine (about 23 MB)…'});
-  const response=await fetch(ENGINE_URL,{credentials:'omit'});
+  const response=await fetch(ENGINE_URL,{credentials:'omit',cache:'force-cache'});
   if(!response.ok)throw Error('Simulator download HTTP '+response.status);
   const bytes=new Uint8Array(await response.arrayBuffer());
   const header=new TextEncoder().encode('blob '+bytes.length+'\0');
@@ -608,7 +608,7 @@ function buildSimDatabase(equipment,indexes){
 async function loadSimDatabase(name){
   if(!dbPromises.has(name))dbPromises.set(name,(async()=>{
     postMessage({kind:'status',message:'Loading simulator '+name+'…'});
-    const response=await fetch(DB_ROOT+name,{credentials:'omit'});
+    const response=await fetch(DB_ROOT+name,{credentials:'omit',cache:'force-cache'});
     if(!response.ok)throw Error('Simulator database download HTTP '+response.status+' ('+name+')');
     const bytes=new Uint8Array(await response.arrayBuffer());
     const header=new TextEncoder().encode('blob '+bytes.length+'\0');
@@ -620,23 +620,58 @@ async function loadSimDatabase(name){
   })());
   return dbPromises.get(name);
 }
+function validateEquipment(player,indexes){
+  const lookup=(kind,id)=>indexes.map(db=>db[kind].get(id)).find(Boolean);
+  const items=player.equipment.items,seen=new Set(),gems=new Set();
+  const types=[1,2,3,4,5,6,7,8,9,10,11,11,12,12,13,13,14];
+  for(const [slot,item] of items.entries()){
+    if(!item?.id)continue;
+    const def=lookup('items',item.id);
+    if(def.type!==types[slot]||slot===14&&def.handType===3||slot===15&&def.handType===1)
+      throw Error(def.name+' does not fit equipment slot '+(slot+1));
+    if(def.classAllowlist?.length&&!def.classAllowlist.includes(player.class))
+      throw Error(def.name+' is restricted to another class.');
+    if(def.unique&&seen.has(item.id))throw Error(def.name+' is unique-equipped.');
+    seen.add(item.id);
+    for(const [i,id] of (item.gems||[]).entries()){
+      if(!id)continue;
+      const gem=lookup('gems',id);
+      if(gem.unique&&gems.has(id))throw Error(gem.name+' is unique-equipped.');
+      gems.add(id);
+      const natural=def.gemSockets||[];
+      const extra=slot===7||([5,6].includes(slot)&&[player.profession1,player.profession2].includes(2));
+      if(i>=natural.length+Number(extra)||(natural[i]===1)!==(gem.color===1))
+        throw Error(gem.name+' does not fit '+def.name+'. Check sockets and Blacksmithing.');
+    }
+  }
+}
 async function attachSimDatabase(request){
   const player=request?.raid?.parties?.[0]?.players?.[0];
   if(!player)throw Error('Missing simulation player.');
   const main=await loadSimDatabase('db.json');
-  let resolved=buildSimDatabase(player.equipment,[main]);
+  const indexes=[main];
+  // Some exports use an enchant scroll or spell ID instead of the effect ID.
+  for(const item of player.equipment.items){
+    if(!item?.enchant||main.enchants.has(item.enchant))continue;
+    const matches=[...main.enchants.values()].filter(e=>e.itemId===item.enchant||e.spellId===item.enchant);
+    const type=main.items.get(item.id)?.type;
+    const compatible=matches.filter(e=>e.type===type||e.extraTypes?.includes(type));
+    if(compatible.length===1)item.enchant=compatible[0].effectId;
+  }
+  let resolved=buildSimDatabase(player.equipment,indexes);
   if(resolved.missing.length){
     const leftovers=await loadSimDatabase('leftover_db.json');
-    resolved=buildSimDatabase(player.equipment,[main,leftovers]);
+    indexes.push(leftovers);resolved=buildSimDatabase(player.equipment,indexes);
   }
   if(resolved.missing.length)throw Error('Combat simulation cannot run: missing upstream definitions for '+resolved.missing.join(', ')+'. No gear was removed. Use an item supported by this engine.');
+  validateEquipment(player,indexes);
   player.database=resolved.database;
   postMessage({kind:'status',message:'Verified '+resolved.database.items.length+' items, '+resolved.database.gems.length+' gems and '+resolved.database.enchants.length+' enchants for '+BUILD+'.'});
 }
 
 self.onmessage=async e=>{if(e.data?.kind!=='run')return;if(!ready){fail('Engine not ready');return;}try{
   await attachSimDatabase(e.data.request);
-  postMessage({kind:'status',message:'Simulating '+(e.data.id==='a'?'Equipped':'Candidate')+' gear · '+e.data.request.simOptions.iterations+' iterations…'});
+  postMessage({kind:'status',message:'Simulating '+(e.data.id==='a'||e.data.id==='0'?'Equipped':'Alternative')+' gear · '+e.data.request.simOptions.iterations+' iterations…'});
   const result=globalThis.raidSimJson(JSON.stringify(e.data.request));
   if(typeof result!=='string')throw Error('Simulator rejected request JSON');
   const parsed=JSON.parse(result);
@@ -644,6 +679,6 @@ self.onmessage=async e=>{if(e.data?.kind!=='run')return;if(!ready){fail('Engine 
   const metrics=(parsed.raidMetrics||parsed.raid_metrics);
   const unit=metrics?.parties?.[0]?.players?.[0]?.dps;
   if(!unit||!Number.isFinite(unit.avg)||unit.avg<=0)throw Error('No positive player DPS returned; check rotation and encounter');
-  postMessage({kind:'result',id:e.data.id,metrics:{avg:unit.avg,stdev:unit.stdev,min:unit.min,max:unit.max}});
+  postMessage({kind:'result',id:e.data.id,metrics:{values:unit.allValues??unit.all_values,avg:unit.avg,stdev:unit.stdev,min:unit.min,max:unit.max}});
 }catch(error){fail(error);}};
 boot().catch(fail);
