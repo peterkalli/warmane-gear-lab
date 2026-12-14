@@ -18,15 +18,19 @@ globalThis.gearRulesFactory=()=>{
   const eligibleRaces=[[],[6,8],[1,2,3,6,7,8,9],[1,2,4,5,9,10],[1,2,3,5],
     [1,2,3,5,6,9,10],[1,3,4,5,6,7,9,10],[2,7,8,9],[1,4,5,7,10],
     [2,3,4,5,6,7,8,9,10],[1,2,3,4,5,6,7,8,9,10]];
+  // WoWSims race IDs and UIItem.FactionRestriction from proto/ui.proto.
+  const factionForRace=[0,2,1,1,1,1,1,2,2,2,2];
   const maxArmor=[0,2,3,1,4,1,2,3,1,4,4];
   const weapons=[[],[2,3,4,5,6,8],[1,2,3,5,6,8,9],[2,5,8,9],[1,4,5,6,7,9],
     [2,4,5,8],[1,2,3,4,5,9],[1,2,3,4,5,7,8],[2,5,8,9],[1,2,3,4,5,6,7,8,9],[1,4,5,6,9]];
   const twoHand=[[],[4,6,8],[1,6,8,9],[8],[1,4,6,9],[8],[],[1,4,8],[8],[1,4,6,8,9],[1,4,6,9]];
   const ranged=[[],[4],[1,2,3],[8],[5],[8],[1,2,3,6],[7],[8],[1,2,3,6],[9]];
   const slotTypes=[1,2,3,4,5,6,7,8,9,10,11,11,12,12,13,13,14];
-  function equipmentIssue(def,cls,slot,canDualShaman=false){
+  function equipmentIssue(def,cls,slot,canDualShaman=false,race=0){
     if(!cls||!weapons[cls]||!def)return "";
     if(def.classAllowlist?.length&&!def.classAllowlist.includes(cls))return "restricted to another class";
+    if(factionForRace[race]&&def.factionRestriction&&def.factionRestriction!==factionForRace[race])
+      return "restricted to the other faction";
     if(def.type===13){
       if(def.weaponType&&!weapons[cls].includes(def.weaponType))return "weapon type unavailable to this class";
       if(def.handType===4&&def.weaponType&&!twoHand[cls].includes(def.weaponType))return "unavailable two-handed weapon";
@@ -82,6 +86,9 @@ globalThis.gearRulesFactory=()=>{
     const points=String(talents||'').split('-').map(t=>[...t].reduce((n,c)=>n+Number(c),0));
     return Math.max(...points)>0?points.indexOf(Math.max(...points)):-1;
   }
+  function hasTitansGrip(player){
+    return player.class===classes.warrior&&player.talentsString?.split('-')[1]?.[26]==='1';
+  }
   function presetFor(s){
     const key=s.classKey+":"+clean(s.spec);
     const aliases={"hunter:marksmanship":"hunter:mm","hunter:survival":"hunter:sv","hunter:beastmastery":"hunter:bm"};
@@ -112,7 +119,29 @@ globalThis.gearRulesFactory=()=>{
       target.tankIndex=0;
       p.inFrontOfTarget=true;
     }
-    if(p.rogue?.options&&!raidMode)p.rogue.options.honorOfThievesCritRate=0;
+    if(!raidMode){
+      if(p.rogue?.options)p.rogue.options.honorOfThievesCritRate=0;
+      if(p.mage?.options)p.mage.options.focusMagicPercentUptime=0;
+      if(p.feralDruid?.options)p.feralDruid.options.assumeBleedActive=false;
+    }
+    // Both Shaman presets try a personal cast if external Bloodlust is absent.
+    // Only managed encounters pass through here. Full exports own their APL.
+    if((!options.bloodlust||!raidMode)&&p.rotation){
+      const selfCast=options.bloodlust&&p.class===classes.shaman;
+      function keep(action){
+        const spell=action?.castSpell?.spellId;
+        if([2825,32182].includes(Number(spell?.spellId)))return selfCast&&Number(spell.tag)!==-1;
+        // A partial character import can wrap casts in schedules or sequences.
+        if(action?.schedule?.innerAction)return keep(action.schedule.innerAction);
+        const sequence=action?.sequence||action?.strictSequence;
+        if(!sequence?.actions)return true;
+        sequence.actions=sequence.actions.filter(keep);
+        return sequence.actions.length>0;
+      }
+      for(const field of ["prepullActions","priorityList"]){
+        if(p.rotation[field])p.rotation[field]=p.rotation[field].filter(row=>keep(row.action));
+      }
+    }
     if(options.consumes){
       const caster=[3,5,8].includes(p.class)||p.balanceDruid||p.elementalShaman;
       const tank=profile.role==="tank";
@@ -149,32 +178,49 @@ globalThis.gearRulesFactory=()=>{
       if([5,6,7].includes(slot)&&dest.extraSockets>0)sockets.push(8);
       const gems=dest.gems||[];
       const free=sockets.map((color,i)=>({color,i})).filter(s=>!gems[s.i]);
-      const pending=[];
+      const pending=[],existing=gems.slice();
       for(const id of src.gems||[]){
         if(!id)continue;
+        // Consume one matching copy at a time. Repeating Copy must not
+        // multiply a single equipped gem across a larger replacement.
+        const found=existing.indexOf(id);
+        if(found!==-1){existing.splice(found,1);continue;}
         const gem=data.gems.get(id);
         if(!gem||(gem.unique&&used.has(id))||(gem.requiredProfession===7&&eyes>=3)){
           result.skipped++;continue;
         }
-        pending.push({...gem,copied:false});
+        const colors={2:0,3:0,4:0};addColor(colors,gem.color);
+        pending.push({...gem,colors,copied:false});
       }
-      // Match colors first, then use an open non-meta socket even if the
-      // socket bonus cannot be activated. No new buckle/socket is assumed.
+      // Reassign only our new gems to maximize matching sockets. For
+      // example, a prismatic can move to blue so a red can take red.
+      const assigned=new Map();
+      function place(gem,strict,visited){
+        const fits=free.filter(s=>!visited.has(s.i)&&(s.color===1)===(gem.color===1)&&
+          (!strict||s.color===1||s.color===8||gem.colors[s.color]));
+        const open=fits.find(s=>!assigned.has(s.i));
+        if(open){assigned.set(open.i,gem);return true;}
+        if(strict)for(const {i} of fits){
+          if(visited.has(i))continue;
+          visited.add(i);
+          if(place(assigned.get(i),true,visited)){assigned.set(i,gem);return true;}
+        }
+        return false;
+      }
       for(const strict of [true,false]){
         for(const gem of pending){
-          if(!gem||gem.copied)continue;
+          if(gem.copied)continue;
           if((gem.unique&&used.has(gem.id))||(gem.requiredProfession===7&&eyes>=3))continue;
-          const colors={2:0,3:0,4:0};addColor(colors,gem.color);
-          const j=free.findIndex(s=>(s.color===1)===(gem.color===1)&&
-            (!strict||s.color===1||s.color===8||colors[s.color]));
-          if(j<0)continue;
-          const target=free.splice(j,1)[0].i;
-          while(gems.length<=target)gems.push(0);
-          gems[target]=gem.id;used.add(gem.id);
+          if(!place(gem,strict,new Set()))continue;
+          used.add(gem.id);
           result.gems++;
           if(gem.requiredProfession===7)eyes++;
           gem.copied=true;
         }
+      }
+      for(const [target,gem] of assigned){
+        while(gems.length<=target)gems.push(0);
+        gems[target]=gem.id;
       }
       result.skipped+=pending.filter(g=>!g.copied).length;
       dest.gems=gems;
@@ -182,6 +228,6 @@ globalThis.gearRulesFactory=()=>{
     return result;
   }
   return {copyUpgrades,classes,races,professions,clean,enumValue,eligibleRaces,slotTypes,equipmentIssue,
-    enchantFits,findEnchant,metaActive,addColor,talentTree,presetFor,configureEncounter};
+    enchantFits,findEnchant,metaActive,addColor,talentTree,hasTitansGrip,presetFor,configureEncounter};
 };
 globalThis.GearRules=globalThis.gearRulesFactory();

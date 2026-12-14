@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {runInThisContext} from 'node:vm';
 import assert from 'node:assert/strict';
 import '../sim-rules.js';
+import '../sim-comparison.js';
 
 const json=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'utf8'));
 if(!isMainThread){
@@ -18,8 +19,9 @@ if(!isMainThread){
 }else{
   await Promise.all([import('./rules.mjs'),import('./comparison.mjs'),import('./weapon-stats.mjs')]);
   const [data,sets]=await Promise.all([json('../sim-presets.json'),json('./loadouts.json')]);
-  const worker=new Worker(new URL(import.meta.url));
   const iterations=Number(process.env.SIM_FIGHTS||10);
+  assert.ok(Number.isInteger(iterations)&&iterations>=2,'SIM_FIGHTS must be an integer >= 2');
+  const worker=new Worker(new URL(import.meta.url));
   let sequence=0;
   function waitFor(kind,id){
     return new Promise((resolve,reject)=>{
@@ -31,7 +33,7 @@ if(!isMainThread){
         if(err)reject(err);else resolve(result);
       };
       function receive(data){
-        if(data.kind==='error')finish(Error(data.message));
+        if(data.kind==='error')finish(Object.assign(Error(data.message),{invalidGear:data.invalidGear}));
         if(data.kind===kind&&data.id===id)finish(null,data);
       }
       worker.once('error',finish);
@@ -48,8 +50,9 @@ if(!isMainThread){
     assert.ok(Math.abs(breakdown-m.avg)<.01,request.raid.parties[0].players[0].name+' damage breakdown '+breakdown+' vs '+m.avg);
     assert.equal(m.finalStats.length,40);
     assert.ok(m.finalStats.every(Number.isFinite));
-    assert.equal(m.values.length,iterations);
-    assert.ok(Math.abs(m.values.reduce((a,b)=>a+b)/iterations-m.avg)<1e-6);
+    const n=request.simOptions.iterations;
+    assert.equal(m.values.length,n);
+    assert.ok(Math.abs(m.values.reduce((a,b)=>a+b)/n-m.avg)<1e-6);
     return m;
   }
   const casts={
@@ -66,7 +69,7 @@ if(!isMainThread){
     'warrior:arms':47486,'warrior:fury':23881,'warrior:protection':47488
   };
   const lowerNeck={50633:50421,50728:50180,50682:50023,50647:49989,50724:50182,50658:50005,51890:50852,47433:47272};
-  function requestFor(key){
+  function requestFor(key,options={}){
     const preset=data.presets[key],p=structuredClone(preset.player);
     p.name=key;
     p.race=[0,8,7,9,1,10,7,7,7,7,7][p.class];
@@ -76,12 +79,28 @@ if(!isMainThread){
     const req={raid:{parties:[{players:[p]}],numActiveParties:1},
       encounter:{...structuredClone(data.encounter),duration:90},
       simOptions:{saveAllValues:true,iterations,randomSeed:'20261207'}};
-    GearRules.configureEncounter(req,preset,key,{environment:'icc',bloodlust:true,consumes:'potions',mobType:'MobTypeUndead'});
+    GearRules.configureEncounter(req,preset,key,{environment:'icc',bloodlust:true,consumes:'potions',mobType:'MobTypeUndead',...options});
     return req;
   }
   const items=req=>req.raid.parties[0].players[0].equipment.items;
+  async function checkTopGear(){
+    const req=requestFor('hunter:mm');
+    req.encounter.duration=180;
+    req.simOptions.iterations=100;
+    const rows=[];
+    for(const id of [50452,50421,50633]){
+      items(req)[1].id=id;
+      rows.push({id,metrics:await simulate(req)});
+    }
+    const {ranked,interval,close}=GearComparison.rankSets(rows,100);
+    assert.deepEqual(ranked.map(r=>r.id),[50633,50421,50452]);
+    assert.equal(GearComparison.verdict(interval(rows[0],ranked[0])),'Likely gain');
+    assert.equal(GearComparison.verdict(interval(ranked[1],ranked[0])),'Too close to call');
+    assert.deepEqual(close.map(r=>r.id),[50421]);
+    console.log('PASS: three-way Hunter ranking distinguishes a gain over Equipped from a close lead');
+  }
   try{
-    assert.equal((await waitFor('ready')).build,'simdb-5');
+    assert.equal((await waitFor('ready')).build,'simdb-6');
     if(process.env.SIM_NECKS==='1'){
       // Keep race, character, socket contents, raid, target and seed fixed.
       for(const key of ['hunter:mm','hunter:sv','hunter:bm']){
@@ -91,16 +110,17 @@ if(!isMainThread){
         const equipped=await simulate(req);
         items(req)[1].id=50633;
         const candidate=await simulate(req);
-        const delta=candidate.avg-equipped.avg;
-        const variance=candidate.values.reduce((sum,v,i)=>sum+(v-equipped.values[i]-delta)**2,0)/(iterations-1);
-        const half=1.96*Math.sqrt(variance/iterations);
+        const baseline={metrics:equipped},upgrade={metrics:candidate};
+        const {mean:delta,low,high}=GearComparison.rankSets([baseline,upgrade],iterations).interval(baseline,upgrade);
         console.log(key,items(req)[1].gems, '50452 → 50633',equipped.avg.toFixed(2),candidate.avg.toFixed(2),
-          'delta',delta.toFixed(2),'95% interval',[(delta-half).toFixed(2),(delta+half).toFixed(2)]);
+          'delta',delta.toFixed(2),'95% interval',[low.toFixed(2),high.toFixed(2)]);
       }
     }else{
       const demo=requestFor('priest:shadow');
+      demo.raid.parties[0].players[0].race=GearRules.races.human;
       demo.raid.parties[0].players[0].equipment={items:[50661,50182,51175,50468,51176,50032,51179,50997,51177,49893,53490,49990,50366,47041,51803,50423,50033].map(id=>({id}))};
       await simulate(demo);
+      await checkTopGear();
       assert.deepEqual(Object.keys(data.presets).sort(),Object.keys(casts).sort());
       assert.equal(new Set(Object.values(data.presets).map(p=>p.player.class)).size,10);
       for(const [key,preset] of Object.entries(data.presets)){
@@ -123,8 +143,30 @@ if(!isMainThread){
         assert.notDeepEqual(low.values,high.values,key+' fights changed');
         console.log(key,neck.id+' → '+id,low.avg.toFixed(1),'→',high.avg.toFixed(1));
       }
+      for(const key of ['shaman:elemental','shaman:enhancement']){
+        for(const environment of ['solo','raid']){
+          const off=await simulate(requestFor(key,{environment,bloodlust:false}));
+          assert.ok(!off.spells.includes(2825),key+' disabled Bloodlust in '+environment);
+          const on=await simulate(requestFor(key,{environment,bloodlust:true}));
+          assert.notDeepEqual(on.values,off.values,key+' Bloodlust in '+environment);
+          if(environment==='solo')assert.ok(on.spells.includes(2825),key+' self-cast');
+        }
+      }
       const hp=requestFor('hunter:mm');
       const full=await simulate(hp);
+      const split=Math.ceil(iterations/2);
+      const parts=[];
+      for(const [offset,count] of [[0,split],[split,iterations-split]]){
+        const part=structuredClone(hp);
+        part.simOptions.iterations=count;
+        part.simOptions.randomSeed=String(Number(hp.simOptions.randomSeed)+offset);
+        parts.push(await simulate(part));
+      }
+      const merged=GearComparison.aggregate(parts);
+      assert.deepEqual(merged.values,full.values,'batch boundaries preserve paired fight order');
+      for(const name of Object.keys(full.sources)){
+        assert.ok(Math.abs(merged.sources[name]-full.sources[name])<1e-6,name+' DPS across batches');
+      }
       const same=await simulate(hp);
       assert.deepEqual(full.values,same.values,'matched seed repeatability');
       for(const i of items(hp))if(i.gems)i.gems=i.gems.map(id=>id===49110?40117:id);
@@ -147,6 +189,22 @@ if(!isMainThread){
       const duplicate=requestFor('hunter:mm');
       items(duplicate)[1].gems=[49110];
       await assert.rejects(simulate(duplicate),/unique-equipped/);
+      // Bad gear is skippable on alternative rows. Global problems must stop a run.
+      const wrongFaction=requestFor('hunter:mm');
+      items(wrongFaction)[13]={id:47131};
+      await assert.rejects(simulate(wrongFaction),{message:/other faction/,invalidGear:true});
+      const noItem=requestFor('hunter:mm');
+      items(noItem)[1]={id:99999999};
+      await assert.rejects(simulate(noItem),{message:/Unknown item/,invalidGear:true});
+      items(noItem)[1]={id:50633,gems:[99999999]};
+      await assert.rejects(simulate(noItem),{message:/Unknown gem/,invalidGear:true});
+      const profession=requestFor('hunter:mm');
+      const p=profession.raid.parties[0].players[0];
+      p.profession1=GearRules.professions.mining;
+      delete p.profession2;
+      await assert.rejects(simulate(profession),{message:/more than two/,invalidGear:true});
+      p.race=GearRules.races.gnome;
+      await assert.rejects(simulate(profession),{message:/class\/race/,invalidGear:false});
       const jewels=requestFor('hunter:mm');
       items(jewels)[1].gems=[42153];
       await assert.rejects(simulate(jewels),/Dragon/);

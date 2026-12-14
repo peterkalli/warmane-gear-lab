@@ -25,6 +25,58 @@
 #simBeta .simDetail td:not(:first-child),#simBeta .simDetail th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 #simBeta .simDetail td{padding:5px}
 #simBeta progress{width:100%;height:7px;accent-color:var(--green)}
+#poolRows{margin:16px 0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr))}
+#poolRows fieldset{margin:0;min-width:0;border:1px solid var(--line);border-radius:8px;padding:4px 12px}
+#poolRows legend{padding:0 6px;color:var(--blue);font-weight:650}
+.poolChoice,.poolChoice label{display:flex;align-items:center;gap:8px}
+.poolChoice{justify-content:space-between;padding:8px 0}
+.poolChoice+.poolChoice{border-top:1px solid var(--line)}
+.poolChoice label{cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.poolChoice input{flex-shrink:0;width:17px;height:17px;accent-color:var(--blue)}
+.poolChoice button{flex-shrink:0}
+#simLeader{border-left:3px solid var(--blue);background:#193149;padding:10px 12px;color:var(--text);margin:14px 0}
+#simPair:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#simRecheckBox{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin:12px 0}
+#simRecheckBox select{width:auto;font-size:13px;padding:5px}
+#simRecheckResult:not(:empty){margin-top:8px;color:var(--text);font-variant-numeric:tabular-nums}
+#simPair label{min-width:0;font-size:12px;color:var(--muted)}
+#simPair select{display:block;color:var(--text);font-size:14px;margin-top:4px;text-overflow:ellipsis}
+#simRanking{font-variant-numeric:tabular-nums}
+#simRanking td:nth-child(2){overflow-wrap:anywhere;min-width:160px}
+#simRanking td:nth-child(2) :is(span,small){display:block;font-size:11px;margin-top:3px}
+#simRanking :is(td,th):nth-child(3){text-align:right;padding-right:20px}
+#simRanking td:nth-child(4){min-width:204px}
+#simRanking td:nth-child(4)>.muted{margin-left:8px;font-size:12px}
+#simRanking td:last-child{white-space:nowrap}
+#simRanking button{margin:2px}
+#simRanking .simSelected{background:#1b3045}
+#simRanking .intervalPlot{position:relative;height:14px;margin:2px 4px 0;background:linear-gradient(var(--line),var(--line)) center / 100% 1px no-repeat}
+.intervalPlot:before,.intervalPlot span,.intervalPlot i{position:absolute;display:block}
+.intervalPlot:before{content:"";left:50%;width:1px;height:100%;background:var(--muted)}
+.intervalPlot span{height:3px;top:6px;background:currentColor}
+.intervalPlot i{top:3px;width:9px;height:9px;border-radius:50%;background:currentColor;transform:translateX(-50%);border:1px solid var(--panel)}
+@media(max-width:850px){
+ #simRanking thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #simRanking tbody,#simRanking table{display:block}
+ #simRanking tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;gap:6px}
+ #simRanking td{border:0;padding:0}
+ #simRanking td:first-child{font-weight:bold;color:var(--blue)}
+ #simRanking td:nth-child(2){min-width:0}
+ #simRanking td:nth-child(3){padding:0;font-weight:bold}
+ #simRanking td:nth-child(3):after{content:" DPS"}
+ #simRanking td:nth-child(4){grid-column:1/-1;min-width:0}
+ #simRanking td:nth-child(4):has(.intervalPlot):before{content:"Δ DPS ";color:var(--muted)}
+ #simRanking td:nth-child(5){grid-column:1/3}
+ #simRanking button{min-height:34px}
+}
+@media(max-width:550px){
+ #simBeta .cards .metric:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
+ #simBeta .cards .metric:last-child>span{grid-column:1/-1}
+ #simPair:not([hidden]){grid-template-columns:1fr}
+ #simRanking td:nth-child(5){grid-column:1/-1}
+ #simRanking td:last-child{grid-column:1/-1}
+ #simRanking button{min-height:40px;padding:6px 12px}
+}
 #simBeta .simWarning{border-left:3px solid var(--gold);padding-left:12px;color:var(--gold)}
 @media(max-width:550px){#simBeta .between{flex-wrap:wrap}#simBeta .simDetail{font-size:12px}}
 </style></head>
@@ -47,35 +99,62 @@
 <div class="statgrid" style="margin-top:12px">
 <label>Consumables<select id="simConsumes"><option value="">None</option><option value="food">Flask and food</option><option value="potions">Flask, food and potions</option></select></label>
 <label>Reaction time<select id="simReaction"><option value="0">Instant (0 ms)</option><option value="100">100 ms</option><option value="200">200 ms</option><option value="300">300 ms</option></select></label>
-<label class="toggle"><input id="simLust" type="checkbox" checked> Bloodlust / Heroism in raids</label>
+<label class="toggle"><input id="simLust" type="checkbox" checked><span id="simLustLabel">Bloodlust / Heroism in raids</span></label>
 <label class="toggle"><input id="simHeroicPresence" type="checkbox"> Draenei in raid party</label>
 <label>First profession<select id="simProf1"></select></label>
 <label>Second profession<select id="simProf2"></select></label>
 <label>Optional full Poli93 settings JSON<input id="simBetaFile" type="file" accept=".json,application/json"></label>
-<label>Random seeds<select id="simSeeds"><option value="fixed">Repeatable</option><option value="new">New sample each run</option></select></label>
+<label>Random seeds<select id="simSeeds"><option value="fixed">Repeatable</option><option value="new">New sample each run</option><option value="custom">Use a specific seed</option></select></label>
+<label id="simSeedField" hidden>Starting seed<input id="simCustomSeed" type="number" min="1" max="4294967296" step="1" value="20261207"></label>
 </div>
 <p class="hint">Preset consumables vary by build. A full export with an explicit rotation keeps its talents, encounter target, professions, buffs and consumables in Auto. Duration and fights per set follow the controls above.</p>
 </details>
 <div id="simBetaSetup" class="hint"></div>
 <div class="actions"><button id="simBetaRun" class="primary">Run combat comparison</button><button id="simPool">Simulate Top Gear</button><button id="simBetaCancel" disabled>Cancel</button><a href="https://poli93.github.io/wotlk/" target="_blank" rel="noopener">Open source simulator ↗</a></div>
-<p class="hint">Top Gear tests up to 20 sets from Equipped, Candidate and saved alternatives. Remove unwanted items in the Top Gear tab. Imported settings keep their own buffs.</p>
+<div class="toolbar"><p class="hint">Top Gear tests up to 20 sets from Equipped, Candidate and saved alternatives.</p><button class="compact" id="editChoices">Choose alternatives</button></div>
 <progress id="simProgress" hidden max="1" value="0"></progress><p id="simBetaStatus" class="hint" role="status" aria-live="polite">Import your character, check the selected profile and run a comparison.</p>
-<div id="simBetaResults" hidden><div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin-top:14px">
+<div id="simBetaResults" hidden>
+<p id="simLeader" hidden></p>
+<div id="simPair" hidden>
+<label>Reference set<select id="simReference"></select></label>
+<label>Inspect set<select id="simInspect"></select></label>
+</div>
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin-top:14px">
 <div class="metric"><span class="muted">Simulated Equipped DPS</span><b id="simBetaEquipped">—</b></div>
 <div class="metric"><span class="muted">Simulated Candidate DPS</span><b id="simBetaCandidate" class="blue">—</b></div>
-<div class="metric"><span class="muted">Simulated DPS gain</span><b id="simBetaGain">—</b><div id="simBetaDelta" style="font-size:16px;font-weight:650">—</div></div></div>
-<p class="hint" id="simBetaResultLabel"></p><p class="hint" id="simBetaSpread"></p><div id="simAudit" class="simDetail"></div><div id="simRanking" class="scroll"></div></div>
+<div class="metric"><span class="muted">Simulated DPS change</span><b id="simBetaGain">—</b><div id="simBetaDelta" style="font-size:16px;font-weight:650">—</div></div></div>
+<p class="hint" id="simBetaResultLabel"></p><p class="hint" id="simBetaSpread" aria-live="polite"></p><div id="simRecheckBox" hidden>
+<div class="toolbar">
+<label><select id="simRecheckFights" aria-label="Fights per set for recheck">
+<option value="1000">1,000 fights/set</option><option value="3000">3,000 fights/set</option>
+<option value="6000">6,000 fights/set</option><option value="10000">10,000 fights/set</option>
+</select></label>
+<button id="simRecheck" class="compact">Recheck this pair</button>
+<button id="simCancelRecheck" class="compact" hidden>Cancel recheck</button>
+<span class="hint">A fresh sample for the two selected sets. The original ranking stays in place.</span>
+</div>
+<div id="simRecheckProgress" class="hint" hidden></div>
+<div id="simRecheckResult" role="status"></div>
+</div>
+<div id="simAudit" class="simDetail"></div><div id="simRanking" class="scroll"></div></div>
 <details><summary>Engine requirements and limitations</summary><p class="hint">The first run downloads about 23 MB of pinned WebAssembly. 31 damage and tank profiles cover all ten classes. Tank comparisons measure damage with the boss attacking from the front. Preset rotations are approximations. The Subtlety build uses Hemorrhage. No healing throughput is estimated by the combat engine. Raid mode assumes typical buffs and boss debuffs. Use full settings for your actual setup. Simulations use database stats by ID and ignore manual stat overrides. Actual gear, gem and enchant IDs come from this workspace; Armory may omit enhancements. Analytic model settings do not automatically apply to this separate simulation. The engine is not validated against Warmane combat logs, and live browser operation is still experimental.</p><p class="hint"><a href="https://github.com/Poli93/wotlk" target="_blank" rel="noopener">Poli93 / WoWSims source (MIT)</a> · <a href="./licenses/WOWSIMS-LICENSE.txt">MIT license</a> · <a href="./licenses/GO-LICENSE.txt">Go runtime license</a></p></details>
 </section>
 <h2>Quick estimate · gear stats</h2><div id="metrics" class="cards"></div><section class="panel" id="dpsControls"><div id="dpsNote" class="hint" role="status"></div><div class="actions"><button id="loadVerified">Load verified WotLK database</button><button id="fillStats">Fetch missing item stats</button><button id="cacheIcons" title="Save available exact item images in local storage for offline use">Cache icons offline</button><button id="calSettings">DPS settings</button><button id="procDetails" disabled>Item effects</button></div><details id="dpsOptions" style="margin-top:10px"><summary>Quick estimate settings</summary><div class="statgrid" style="margin-top:12px"><label>Model<select id="dpsMode"><option value="auto">Automatic (all WotLK classes)</option><option value="calibrated">Measured DPS + custom weights</option></select></label><label>Raid buffs<select id="raid"><option value="0">No raid buffs</option><option value="1">Typical raid buffs (approx.)</option></select></label><label>ICC zone damage bonus<select id="icc"><option value="0">0%</option><option value="30">30%</option></select></label><label>Optional measured baseline DPS<input type="number" id="calibration" min="0" placeholder="Auto"></label><label>Extra spell power<input type="number" id="extraSP" min="0"></label><label>Extra spell hit rating<input type="number" id="extraHit" min="0"></label><label>Extra spell crit rating<input type="number" id="extraCrit" min="0"></label><label>Extra spell haste rating<input type="number" id="extraHaste" min="0"></label><label>Extra spirit<input type="number" id="extraSpirit" min="0"></label><label>Extra physical hit rating<input type="number" id="extraPhysicalHit" min="0"></label><label>Extra armor penetration rating<input type="number" id="extraArp" min="0"></label><label>Extra agility<input type="number" id="extraAgi" min="0"></label><label>Extra attack power<input type="number" id="extraAP" min="0"></label><label>Extra physical crit rating<input type="number" id="extraPhysicalCrit" min="0"></label><label>Extra physical haste rating<input type="number" id="extraPhysicalHaste" min="0"></label><label>Hunter: Focused Aim ranks (0–3)<input type="number" id="focusedAim" min="0" max="3" step="1"></label><label>Physical hit bonus (%) e.g. Draenei<input type="number" id="partyHit" min="0" max="1" step="1"></label><label>Hunter: ammunition DPS (0 if unknown)<input type="number" id="ammoDps" min="0" max="100" step="0.5"></label></div><p class="hint">Extra stats apply equally to both sets; use only for unreported gems/enchants or other known non-item stats. Automatic estimates cover all level 80 WotLK classes and specs against a level 83 boss. Marksmanship uses a shot-based approximation with armor, hit and crit caps. Other specs use approximate stat models. Known procs are included; exact talents, glyphs, pet behavior, unreported gems/enchants and set bonuses are not fully modeled. Enter actual missing bonuses only; ammo and Focused Aim are explicit inputs. Select a spec if dual talents are listed. Tank/healer models estimate damage only.</p><a href="https://www.wowhead.com/wotlk/guide/classes/priest/shadow/dps-stat-priority-attributes-pve" target="_blank" rel="noopener">Shadow stat mechanics</a> · <a href="https://www.mmo-champion.com/threads/646764-Priest-Shadow-DPS-101" target="_blank" rel="noopener">3.3 spell coefficients</a><div class="actions"><button id="openWeights">Custom DPS weights (other specs)</button></div></details></section>
 <section id="gear" class="view"><div class="grid"><div class="panel"><div class="between"><h2>Equipment comparison</h2><button id="reset" class="compact">Reset changes</button></div>
 <div class="toolbar" style="margin:8px 0"><button id="carryEnhancements" class="compact">Copy compatible gems &amp; enchants</button><button id="undoCopy" class="compact" hidden>Undo copy</button></div>
-<p class="hint" id="copyNote" role="status">Fill empty sockets and enchants on replacements from Equipped. Existing choices stay in place.</p><div class="scroll"><table><thead><tr><th>Slot</th><th>Equipped</th><th>Candidate</th><th>Actions</th></tr></thead><tbody id="gearRows"></tbody></table></div><p class="hint">Equipment is assigned using explicit slots, complete Warmane equipment order or local item metadata. Shirts and tabards are excluded from combat gear.</p><div id="unassigned"></div><div class="actions hidden" id="autoActions"><button id="autoAssign" class="compact">Auto-assign remaining items</button><button id="autoDbFile" class="compact">Import database JSON</button></div><p id="autoNote" class="hint"></p></div><div><div class="panel"><h2>Stat changes</h2><div id="statRows"></div></div><div class="panel hidden"><h2>Rating targets</h2><div id="capRows"></div><p class="hint">Enter your actual non-gear rating offsets and caps in Settings. Targets are examples, not automatic spec detection.</p></div><div class="panel"><h2>Simulation handoff</h2><p>Export an equipment set for the external 3.3.5a simulator. This workspace uses an analytic estimate, not a combat engine.</p><div class="actions" style="margin-top:10px"><button id="exportGear">Export gear JSON</button><button id="exportSim">Export WoWSims profile</button><a href="https://poli93.github.io/wotlk/" target="_blank" rel="noopener">Poli93 simulator ↗</a></div></div></div></div></section>
+<p class="hint" id="copyNote" role="status">Fill empty sockets and enchants on replacements from Equipped. Existing choices stay in place.</p><div class="scroll"><table><thead><tr><th>Slot</th><th>Equipped</th><th>Candidate</th><th>Actions</th></tr></thead><tbody id="gearRows"></tbody></table></div><p class="hint">Equipment is assigned using explicit slots, complete Warmane equipment order or local item metadata. Shirts and tabards are excluded from combat gear.</p><div id="unassigned"></div><div class="actions hidden" id="autoActions"><button id="autoAssign" class="compact">Auto-assign remaining items</button><button id="autoDbFile" class="compact">Import database JSON</button></div><p id="autoNote" class="hint"></p></div><div><div class="panel"><h2>Stat changes</h2><div id="statRows"></div></div><div class="panel hidden"><h2>Rating targets</h2><div id="capRows"></div><p class="hint">Enter your actual non-gear rating offsets and caps in Settings. Targets are examples, not automatic spec detection.</p></div><div class="panel"><h2>Simulation handoff</h2><p>Export an equipment set for the external 3.3.5a simulator. Use the same candidate in WoWSims to compare rotations and raid settings.</p><div class="actions" style="margin-top:10px"><button id="exportGear">Export gear JSON</button><button id="exportSim">Export WoWSims profile</button><a href="https://poli93.github.io/wotlk/" target="_blank" rel="noopener">Poli93 simulator ↗</a></div></div></div></div></section>
 <section id="library" class="view hidden"><div class="panel"><div class="between"><div><h2>Local item database</h2><p>Import a WoWSims UIDatabase JSON or your own item data. No fabricated item stats. <a href="https://poli93.github.io/wotlk/assets/database/db.json" target="_blank" rel="noopener">Poli93 database JSON</a>.</p></div><div class="actions"><button id="dbDownload" class="primary">Download 3.3.5a database</button><button id="dbImport">Import item database</button><button id="custom">Add custom item</button></div></div><div class="toolbar" style="margin:14px 0"><input id="search" placeholder="Search name or item ID" style="flex:1"><select id="slotFilter"></select><span id="dbCount" class="muted"></span></div><div class="scroll"><table><thead><tr><th>Item</th><th>Slot</th><th>iLvl</th><th>Stats</th><th></th></tr></thead><tbody id="libRows"></tbody></table></div><p id="libFoot" class="hint"></p></div></section>
-<section id="optimizer" class="view hidden"><div class="panel"><div class="between"><div><h2>Top Gear · candidate combinations</h2><p>Choose alternatives in Gear Lab or Item library. The search compares combinations with your weights and caps.</p></div><button class="primary" id="optimize">Rank by stat weights</button></div><div id="poolRows"></div><div id="optResults"></div></div></section>
+<section id="optimizer" class="view hidden"><div class="panel">
+<h2>Top Gear · candidate combinations</h2>
+<p>Choose which items, gems and enchants to test alongside Equipped. Unchecked choices stay saved. Removing a saved copy leaves your Candidate in place.</p>
+<div id="poolCount" class="hint" role="status"></div>
+<div class="actions"><button id="runChoices" class="primary">Simulate selected sets</button><button id="allChoices">Select all</button><button id="noChoices">Clear selection</button></div>
+<div id="poolRows"></div>
+<h3>Quick ranking</h3><p class="hint">Score selected combinations with stat weights and caps. This estimate skips alternatives with missing stats.</p>
+<button id="optimize">Rank by stat weights</button><div id="optResults"></div></div></section>
 <section id="settings" class="view hidden"><div class="grid"><div class="panel"><h2>Stat weights</h2><p>Enter your own DPS per stat or EP weights. Starter weights are illustrative, not calibrated for any specialization.</p><div class="toolbar" style="margin:12px 0"><select id="preset"><option value="physical">Physical example</option><option value="caster">Caster example</option><option value="hunter">Hunter example</option><option value="tank">Tank example</option><option value="custom">Custom</option></select><button id="loadPreset">Load example</button></div><div id="weightInputs" class="statgrid"></div><div class="actions" style="margin-top:12px"><button id="saveSettings" class="primary">Save settings</button><button data-tab="gear">Back to DPS comparison</button></div></div><div class="panel"><h2>Comparison settings</h2><label class="field"><span>Weight units</span><select id="units"><option value="EP">EP / weighted points</option><option value="DPS">DPS per stat (user supplied)</option></select></label><div class="statgrid" style="margin-top:10px"><label>Measured baseline DPS (optional)<input type="number" id="baseDps" min="0" step="1"></label><label>Physical hit rating cap<input type="number" id="hitCap" min="0"></label><label>Spell hit rating cap<input type="number" id="spellCap" min="0"></label><label>Expertise rating cap<input type="number" id="expCap" min="0"></label><label>Armor penetration cap<input type="number" id="arpCap" min="0"></label><label>Non-gear physical hit rating<input type="number" id="hitOffset"></label><label>Non-gear spell hit rating<input type="number" id="spellOffset"></label><label>Non-gear expertise rating<input type="number" id="expOffset"></label><label>Non-gear armor penetration<input type="number" id="arpOffset"></label></div><div class="notice">The 1400 ArP, 263 physical hit and 214 expertise rating examples assume level 80 against a level 83 boss, without talents/racials. Spell hit example 446. Adjust for your build. Caps only affect scoring for these four stats; no proc, rotation, set-bonus or encounter modeling.</div></div></div></section>
-<footer>Combat build simdb-5 · Independent web / offline tool · not affiliated with Warmane, Blizzard or Munigan. <a href="https://github.com/Poli93/wotlk" target="_blank" rel="noopener">Poli93 / WoWSims</a> · <a href="https://github.com/munigan/munigan" target="_blank" rel="noopener">Munigan reference</a> · Your local data stays on this device except explicit Armory sync and item-ID lookups. Analytic DPS estimates with selected item effects, not a full combat simulator.<div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:32px;font-weight:600;">Φτιαγμένο για τον φίλο μου, του οποίου το Intelligence παραμένει στο 0 παρά το full BiS gear.</div></footer></div>
-<dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="modalBody"></div></dialog><script type="application/json" id="embeddedLibrary">null</script><script src="./sim-rules.js?v=simdb-5"></script><script>
+<footer>Combat build simdb-6 · Independent web / offline tool · not affiliated with Warmane, Blizzard or Munigan. <a href="https://github.com/Poli93/wotlk" target="_blank" rel="noopener">Poli93 / WoWSims</a> · <a href="https://github.com/munigan/munigan" target="_blank" rel="noopener">Munigan reference</a> · Your local data stays on this device except explicit Armory sync and item-ID lookups. Combat simulation and quick estimates use separate models.<div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:32px;font-weight:600;">Φτιαγμένο για τον φίλο μου, του οποίου το Intelligence παραμένει στο 0 παρά το full BiS gear.</div></footer></div>
+<dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="modalBody"></div></dialog><script type="application/json" id="embeddedLibrary">null</script><script src="./sim-rules.js?v=simdb-6"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), num=v=>Number.isFinite(Number(v))?Number(v):0, fmt=v=>num(v).toLocaleString('en-US',{maximumFractionDigits:2}), delta=v=>(v>0?'+':'')+fmt(v), clone=x=>JSON.parse(JSON.stringify(x));
 const slots=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Finger 1','Finger 2','Trinket 1','Trinket 2','Main hand','Off hand','Ranged'];
@@ -167,7 +246,7 @@ function signature(x){return x?JSON.stringify([x.id,(x.gems||[]).map(idOf).join(
 function changes(a,b){return a.filter((x,i)=>signature(x)!==signature(b[i])).length;}
 function isTwoHand(it){if(!it)return false;const x=enrich(it),inv=String(x.inventoryType??x.inventory_type??x.inventorytype??x.equipLoc??x.equip_loc??x.inventoryTypeName??'').toLowerCase().replace(/[^a-z0-9]/g,''),h=String(x.handType??x.hand_type??'').toLowerCase().replace(/[^a-z0-9]/g,'');return inv==='17'||['invtype2hweapon','2hweapon','twohand','twohandweapon'].includes(inv)||h==='4'||h.includes('twohand')||h==='2h';}
 function titanGripMode(){return activeSpec()?.id==='warrior:fury';}
-function validCombo(g){
+function validCombo(g,canDual=titanGripMode()){
  const unique=new Set();let jewelCount=0;
  for(const it of g)for(const id of it?.gems||[]){
   if(!id)continue;
@@ -175,7 +254,7 @@ function validCombo(g){
   if(gem?.requiredProfession===7&&++jewelCount>3)return false;
   if(+id===49110||gem?.unique){if(unique.has(+id))return false;unique.add(+id);}
  }
- let seen=new Set();for(const i of g){if(!i)continue;let x=enrich(i);if(x.unique&&seen.has(x.id))return false;seen.add(x.id);}if(!titanGripMode()&&((g[15]&&isTwoHand(g[14]))||isTwoHand(g[15])))return false;return true;}
+ let seen=new Set();for(const i of g){if(!i)continue;let x=enrich(i);if(x.unique&&seen.has(x.id))return false;seen.add(x.id);}if(!canDual&&((g[15]&&isTwoHand(g[14]))||isTwoHand(g[15])))return false;return true;}
 function equipTarget(s,it){return it&&s===15&&isTwoHand(it)&&!titanGripMode()?14:s;}
 function equipCandidateWeapon(s,it){const target=equipTarget(s,it);let note='';if(it&&!titanGripMode()){
  if(target===14&&isTwoHand(it)){state.candidate[15]=null;note='Two-handed weapon equipped in Main hand; Off hand cleared.';}
@@ -552,7 +631,29 @@ $('capRows').innerHTML=Object.entries(capMap).map(([k,[c,o]])=>{const cap=num(st
 if(tab==='library')renderLibrary();if(tab==='optimizer')renderPool();if(tab==='settings')renderSettings();}
 function renderSettings(){$('preset').value=state.settings.preset;$('units').value=state.settings.units;$('weightInputs').innerHTML=shown.map(k=>`<label>${labels[k]}<input type="number" step="0.01" id="w_${k}" value="${num(state.settings.weights[k])}"></label>`).join('');for(const k of ['baseDps',...Object.values(capMap).flat()])$(k).value=num(state.settings[k]);}
 function renderLibrary(){let all=Object.values(state.db),q=$('search').value.toLowerCase(),s=$('slotFilter').value;let matches=all.filter(x=>classAllows(x,s===''?null:+s)&&(!q||String(x.name??'').toLowerCase().includes(q)||String(x.id).includes(q))&&(s===''||possible(x).includes(+s)));matches.sort((a,b)=>num(b.ilvl)-num(a.ilvl)||String(a.name).localeCompare(String(b.name)));$('dbCount').textContent=`${fmt(all.length)} items · ${fmt(Object.keys(state.gems).length)} gems`;let rows=matches.slice(0,120);$('libRows').innerHTML=rows.map(x=>`<tr><td>${brief(itemRecord(x))}</td><td>${E(possible(x).map(i=>slots[i]).join(' / ')||'Unknown')}</td><td>${E(x.ilvl??'—')}</td><td>${E(Object.entries(statObject(x.stats)).filter(([k,v])=>v).slice(0,5).map(([k,v])=>`${v} ${k}`).join(' · ')||'—')}</td><td><button class="compact" data-lib="${x.id}">Use</button></td></tr>`).join('');$('libFoot').textContent=matches.length?`Showing ${rows.length} of ${matches.length} matches. Refine the search to see more.`:'No matching items. Import a database or add a custom item.';}
-function poolAdd(s,it){if(!it)return;let a=state.pool[s]??=[];if(!a.some(x=>signature(x)===signature(it)))a.push(clone(it));}
+function poolAdd(slot,item){
+ if(!item)return;
+ const list=state.pool[slot]??=[];
+ if(list.some(x=>signature(x)===signature(item)))return;
+ const added=clone(item);
+ list.push(added);
+ return added;
+}
+function saveCopiedChoices(before,after){
+ const added=[];
+ after.forEach((item,slot)=>{
+  if(signature(item)===signature(before[slot]))return;
+  const entry=poolAdd(slot,item);
+  if(entry)added.push({slot,entry});
+ });
+ return added;
+}
+function undoCopiedChoices(added){
+ for(const {slot,entry} of added){
+  const list=state.pool[slot],index=list?.indexOf(entry);
+  if(index>=0)list.splice(index,1);
+ }
+}
 function apply(s,it){if(it&&!classAllows(enrich(it),equipTarget(s,it))){status('Incompatible item for the selected class.','error');return;}const result=equipCandidateWeapon(s,it);poolAdd(result.target,it);refresh();closeModal();if(result.note)status(result.note);if(it&&navigator.onLine&&auditEntries().some(r=>r.id===it.id&&r.issues.size))void hydrateMissing();return result;}
 const wowheadURL=id=>`https://nether.wowhead.com/wotlk/tooltip/item/${id}?dataEnv=8&locale=0`;
 const warcraftURL=id=>`https://wotlk.warcraftdb.com/api/v1/tooltip/item/${id}`;
@@ -662,7 +763,8 @@ async function fetchTooltip(id,weapon=false){
 function classAllows(record,slot){
  const cls=globalThis.GearRules?.classes[classKey()];
  if(!cls)return true;
- return !GearRules.equipmentIssue(record,cls,slot,cls===7&&activeSpec()?.id==='shaman:enhancement');
+ const race=GearRules.enumValue(simRace(state.profile),GearRules.races,'race');
+ return !GearRules.equipmentIssue(record,cls,slot,cls===7&&activeSpec()?.id==='shaman:enhancement',race);
 }
 function candidateSlots(record){const allowed=possible(record).slice();if(isTwoHand(record)){if(!allowed.includes(14))allowed.push(14);if(titanGripMode()&&[1,4,9].includes(record.weaponType))allowed.push(15);}return [...new Set(allowed)].filter(i=>classAllows(record,i));}
 function chooserAllows(record,s){return candidateSlots(record).includes(equipTarget(s,record));}
@@ -694,9 +796,77 @@ function chooser(s){modal('Choose '+slots[s],`<label class="field"><span>Search 
  const run=async()=>{const id=idOf(input.value);if(!id){message('Enter a valid numeric item ID or Wowhead item URL.',true);return;}const g=++generation;btn.disabled=true;fallback.classList.add('hidden');message(`Looking up #${id}…`);try{const d=state.db[id]??verifiedItems[id];if(d&&recordComplete(d,isDamageWeapon(d,s))){use(d,id);return;}if(d&&possible(d).length&&!chooserAllows(d,s))throw Error(`${d.name} belongs to ${possible(d).map(i=>slots[i]).join(' / ')}, not ${slots[s]}. Candidate unchanged.`);const record=await fetchTooltip(id,d?isDamageWeapon(d,s):s===14);if(current(g))use(record,id);}catch(e){if(!current(g))return;message(e.message,true);showManual(id);}finally{if(current(g))btn.disabled=false;}};
  input.oninput=()=>{generation++;btn.disabled=false;fallback.classList.add('hidden');message('Press Enter or click Find to equip an exact item ID.');draw();};input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!btn.disabled)void run();}};btn.onclick=run;draw();$('pickCustom').onclick=()=>customEditor(s);$('pickEmpty').onclick=()=>apply(s,null);$('pickBase').onclick=()=>apply(s,state.base[s]);input.focus();}
 function customEditor(s=null,it=null){let x=enrich(it)||{},stats=statObject(x.stats);modal(it?'Edit item':'Add custom item',`<div class="statgrid"><label>Item ID<input id="cId" type="number" min="1" value="${E(x.id??'')}"></label><label>Item name<input id="cName" value="${E(x.name??'')}"></label><label>Slot<select id="cSlot">${slots.map((k,i)=>`<option value="${i}" ${i===(s??0)?'selected':''}>${k}</option>`).join('')}</select></label><label>Item level<input type="number" id="cIlvl" value="${E(x.ilvl??'')}"></label><label>Gem item IDs (comma separated)<input id="cGems" value="${E((x.gems??[]).join(','))}"></label><label>Enchant ID<input type="number" id="cEnchant" value="${E(x.enchant??0)}"></label></div><h3 style="margin-top:14px">${it?'Base item stats (before gems and enchant)':'Item stats'}</h3><div class="statgrid">${shown.map(k=>`<label>${labels[k]}<input type="number" step="any" id="c_${k}" value="${num(stats[k])}"></label>`).join('')}</div><label style="display:block;margin:10px 0"><input type="checkbox" id="cKnown" ${x.stats!=null?'checked':''}> Stats are known / entered (zero values are intentional)</label><label style="display:block;margin:10px 0"><input type="checkbox" id="cIncludes" ${x.statsIncludeEnhancements?'checked':''}> Stats already include gems and enchant</label><div class="actions"><button class="primary" id="cSave">Save item & use candidate</button>${it?'<button id="cBase">Save to equipped & candidate</button>':''}</div><p class="hint">Saving to equipped corrects the baseline, rather than representing an upgrade.</p>`);const commit=baseline=>{let id=num($('cId').value),slot=+$('cSlot').value;if(!Number.isInteger(id)||id<=0||!$('cName').value.trim())return alert('Enter positive integer item ID and name.');let obj={...x,id,name:$('cName').value.trim(),slot:slots[slot],ilvl:num($('cIlvl').value)||undefined,gems:$('cGems').value.split(',').map(num),enchant:num($('cEnchant').value),statsIncludeEnhancements:$('cIncludes').checked,manualStats:true};if($('cKnown').checked)obj.stats=Object.fromEntries(shown.map(k=>[k,num($('c_'+k).value)]).filter(([k,v])=>v));else delete obj.stats;let db={...obj};delete db.gems;delete db.enchant;delete db.statsIncludeEnhancements;if(!obj.statsIncludeEnhancements)state.db[id]=db;if(baseline){state.base[slot]=clone(obj);}apply(slot,obj);};$('cSave').onclick=()=>commit(false);if(it)$('cBase').onclick=()=>commit(true);}
-function renderPool(){$('poolRows').innerHTML=slots.map((s,i)=>{const a=state.pool[i]||[];return a.length?`<div style="border-bottom:1px solid var(--line);padding:10px 0"><strong>${s}</strong> · ${a.length} alternatives<div class="toolbar">${a.map((x,j)=>`<button class="compact" data-remove="${i},${j}">${E(enrich(x).name)} ✕</button>`).join('')}</div></div>`:'';}).join('')||'<p>No alternatives yet. Change gear or add items to the candidate pool.</p>';renderResults();}
+function renderPool(){
+ const groups=poolGroups();
+ $('poolRows').innerHTML=groups.map((group,i)=>{
+   const rows=group.map((choice,j)=>{
+     if(choice.base&&choice.index==null)return "";
+     const title=poolLabel(choice.item);
+     const remove=choice.index==null?"":`<button class="compact" data-remove="${i},${choice.index}" aria-label="Remove saved ${E(title)}">Remove saved</button>`;
+     const source=choice.base?"Equipped":choice.candidate?"Candidate":"Saved";
+     return `<div class="poolChoice"><label><input type="checkbox" data-choice="${i},${j}" ${choice.included?"checked":""} ${choice.base?"disabled":""}><span>${E(title)} <small>· ${source}</small></span></label>${remove}</div>`;
+   }).join("");
+   return rows?`<fieldset><legend>${slots[i]}</legend>${rows}</fieldset>`:"";
+ }).join("")||"<p>No alternatives yet. Change gear or add items from the library.</p>";
+ const count=poolCount();
+ $('poolCount').textContent=fmt(count)+" possible sets including Equipped before compatibility checks. "+
+   (count>20?"Uncheck choices to stay within the 20-set limit.":"Combat simulation accepts up to 20 sets before the final engine checks.");
+ $('poolCount').className=count>20?"notice":"hint";
+ $('poolRows').onchange=e=>{
+   const input=e.target;
+   if(!input.dataset.choice||!state.profile)return;
+   const [slot,j]=input.dataset.choice.split(",").map(Number);
+   const choice=groups[slot][j];
+   if(choice.base)return;
+   choice.included=input.checked;
+   savePoolChoices(groups);
+   $('poolRows').querySelector('[data-choice="'+slot+','+j+'"]')?.focus({preventScroll:true});
+ };
+ renderResults();
+}
+function savePoolChoices(groups){
+ if(!state.profile)return;
+ state.profile.topGearOff=groups.flat().filter(c=>!c.base&&!c.included).map(c=>c.key);
+ refresh();
+}
+$('allChoices').onclick=()=>savePoolChoices([]);
+$('noChoices').onclick=()=>{
+ const groups=poolGroups();
+ for(const c of groups.flat())if(!c.base)c.included=false;
+ savePoolChoices(groups);
+};
+$('editChoices').onclick=()=>{
+ setTab('optimizer');
+ $('optimizer').scrollIntoView({block:'start'});
+};
+$('runChoices').onclick=()=>{
+ $('simPool').click();
+ $('simBeta').scrollIntoView({block:'start'});
+};
 function renderResults(){$('optResults').innerHTML=optCache.length?`<h3 style="margin-top:18px">Ranked combinations</h3><div class="scroll"><table><thead><tr><th>Rank</th><th>Weighted gain</th><th>Changed slots</th><th>Apply</th></tr></thead><tbody>${optCache.map((r,i)=>`<tr><td>#${i+1}</td><td class="${r.gain>0?'green':''}">${delta(r.gain)} ${state.settings.units==='DPS'?'est. DPS':'EP'}</td><td>${E(r.gear.map((x,j)=>signature(x)!==signature(state.base[j])?slots[j]:'').filter(Boolean).join(', ')||'Equipped')}</td><td><button data-result="${i}" class="compact">Apply</button></td></tr>`).join('')}</tbody></table></div>`:'';}
-function optimize(){let base=sumGear(state.base);if(!base.count||base.missing.length||state.unassigned.length)return alert('Complete the equipped baseline and assign all slots before optimizing.');const options=slots.map((s,i)=>{let a=[state.base[i],...(state.pool[i]||[]),state.candidate[i]];return a.filter((x,j)=>a.findIndex(y=>signature(y)===signature(x))===j&&!itemStats(x).missing.length);});if(!titanGripMode()&&options[14].some(isTwoHand)&&!options[15].includes(null))options[15].push(null);let total=options.reduce((n,a)=>n*a.length,1);if(total>100000)return alert(`Search has ${total.toLocaleString()} combinations. Remove alternatives to stay below 100,000.`);let best=[],gear=[];function visit(i){if(i===17){if(!validCombo(gear))return;const sum=sumGear(gear);if(sum.missing.length)return;let g=score(sum.stats)-score(base.stats);if(best.length<10||g>best[best.length-1].gain){best.push({gain:g,gear:clone(gear)});best.sort((a,b)=>b.gain-a.gain);best.length=Math.min(10,best.length);}return;}for(const x of options[i]){gear[i]=x;visit(i+1);}}visit(0);optCache=best;renderResults();status(`Checked ${total.toLocaleString()} combinations (invalid gear excluded; unknown-stat alternatives omitted). Weighted-stat search only.`);if(!best.length)alert('No valid combinations. Check weapon and unique-item constraints.');}
+function optimize(){
+ const base=sumGear(state.base);
+ if(!base.count||base.missing.length||state.unassigned.length)return alert('Complete the equipped baseline and assign all slots before optimizing.');
+ const options=selectedOptionsBySlot().map(group=>group.filter(x=>!itemStats(x).missing.length));
+ const canDual=titanGripMode(),total=poolCount(options,canDual);
+ if(total>100000)return alert(`Search has ${total.toLocaleString()} combinations. Uncheck alternatives to stay below 100,000.`);
+ const best=[],start=score(base.stats);
+ eachCombination(options,canDual,gear=>{
+   if(!validCombo(gear,canDual))return;
+   const sum=sumGear(gear);
+   if(sum.missing.length)return;
+   const gain=score(sum.stats)-start;
+   if(best.length<10||gain>best[best.length-1].gain){
+     best.push({gain,gear:clone(gear)});
+     best.sort((a,b)=>b.gain-a.gain);
+     best.length=Math.min(10,best.length);
+   }
+ });
+ optCache=best;
+ renderResults();
+ status(`Checked ${total.toLocaleString()} combinations by stat weights. Invalid gear and alternatives with missing stats were omitted.`);
+ if(!best.length)alert('No valid combinations. Check weapon and unique-item constraints.');
+}
 function apiUrl(){const name=$('char').value.trim();if(!/^[A-Za-z]{2,24}$/.test(name))throw Error('Enter a valid character name.');return `https://armory.warmane.com/api/character/${encodeURIComponent(name)}/${$('realm').value}/summary`;}
 $('api').onclick=()=>{try{window.open(apiUrl(),'_blank','noopener');}catch(e){status(e.message,'error');}};
 $('sync').onclick=async()=>{try{const url=apiUrl();$('sync').disabled=true;status('Contacting Warmane Armory…');const endpoint=localServer?`/api/armory?name=${encodeURIComponent($('char').value.trim())}&realm=${encodeURIComponent($('realm').value)}`:url;const res=await fetch(endpoint,{signal:AbortSignal.timeout(22000)});const j=await res.json();if(!res.ok)throw Error(j.error||`HTTP ${res.status}`);importCharacter(j,{source:j.source??url});}catch(e){status(`${e.message} — use Open API JSON, save the response as a file, and Import character. Direct sync depends on Armory cross-origin permissions. You can import the JSON manually.`,'error');}finally{$('sync').disabled=false;}};
@@ -739,42 +909,93 @@ $('carryEnhancements').onclick=async()=>{
     data.enchants=db.enchants;
    }catch(error){/* Local catalog is sufficient when complete. */}
   }
+  if(p!==state.profile||key!==gearKey(state.candidate)||baseline!==gearKey(state.base))return;
   const result=GearRules.copyUpgrades(source,trial,data,GearRules.classes[classKey()]);
   if(!result.gems&&!result.enchants){message('No compatible empty spaces found. '+result.skipped+' skipped.');return;}
   if(!validCombo(trial))throw Error('Copy would create an invalid combination. Check unique gems and gear.');
-  copyUndo={profile:p,key:gearKey(trial),before:clone(state.candidate)};
+  const added=saveCopiedChoices(state.candidate,trial);
+  copyUndo={profile:p,key:gearKey(trial),before:clone(state.candidate),added};
   state.candidate=trial;refresh();$('undoCopy').hidden=false;
-  message('Copied '+result.gems+(result.gems===1?' gem and ':' gems and ')+result.enchants+(result.enchants===1?' enchant. ':' enchants. ')+result.skipped+' skipped. Check socket colors and bonuses.');
+  message('Copied '+result.gems+(result.gems===1?' gem and ':' gems and ')+result.enchants+(result.enchants===1?' enchant. ':' enchants. ')+result.skipped+' skipped. Saved in Top Gear. Check socket colors and bonuses.');
  }catch(error){message(error.message);}
  finally{updateCarryButton();}
 };
 $('undoCopy').onclick=()=>{
  if(!copyUndo||copyUndo.profile!==state.profile||copyUndo.key!==gearKey(state.candidate))return;
+ undoCopiedChoices(copyUndo.added);
  state.candidate=copyUndo.before;refresh();
 };
-function simSet(gear){return{items:gear.map(x=>x?{id:Number(x.id),...(x.enchant?{enchant:Number(x.enchant)}:{}),...(x.gems?.length?{gems:x.gems.map(v=>Number(v)||0)}:{})}:{})};}
-window.gearLabPool=()=>{
- const options=slots.map((_,i)=>{
-  const items=[state.base[i],state.candidate[i],...(state.pool[i]||[])];
-  return items.filter((x,j)=>items.findIndex(v=>signature(x)===signature(v))===j);
+function simItem(item){
+ if(!item)return {};
+ const gems=(item.gems||[]).map(v=>Number(v)||0);
+ // Keep interior zeroes: the socket position affects the bonus.
+ while(gems.at(-1)===0)gems.pop();
+ return {id:Number(item.id),...(item.enchant?{enchant:Number(item.enchant)}:{}),...(gems.length?{gems}:{})};
+}
+function simSet(gear){return {items:gear.map(simItem)};}
+function poolKey(slot,item){return slot+"-"+JSON.stringify(simItem(item));}
+function poolLabel(item){
+ if(!item)return "Empty";
+ const {id,gems,enchant}=simItem(item),name=enrich(item).name;
+ return "#"+id+(name&&name!=="Item #"+id?" · "+name:"")+
+   (gems?" · gems "+gems.join(", "):"")+(enchant?" · enchant "+enchant:"");
+}
+function poolGroups(){
+ const omitted=new Set(state.profile?.topGearOff||[]);
+ return slots.map((_,slot)=>{
+   const choices=new Map();
+   const add=(item,props)=>{
+     const key=poolKey(slot,item);
+     if(!choices.has(key))choices.set(key,{item,key,included:!omitted.has(key)});
+     Object.assign(choices.get(key),props);
+   };
+   add(state.base[slot],{base:true,included:true});
+   add(state.candidate[slot],{candidate:true});
+   (state.pool[slot]||[]).forEach((item,index)=>add(item,{index}));
+   return [...choices.values()];
  });
- const rows=[],gear=[];
+}
+function selectedOptionsBySlot(){
+ return poolGroups().map(group=>group.filter(choice=>choice.included).map(choice=>choice.item));
+}
+function offHands(main,options,canDual){
+ if(canDual)return options;
+ if(isTwoHand(main))return [null];
+ // Clearing the off hand automatically for a two-hander must not generate
+ // a spurious one-hand-with-empty-off-hand set for the other main hands.
+ const intentional=[state.base,state.candidate].some(g=>!isTwoHand(g[14])&&!g[15]);
+ return !intentional&&options.some(Boolean)?options.filter(Boolean):options;
+}
+function poolCount(options=selectedOptionsBySlot(),canDual=titanGripMode()){
+ const hands=options[14].reduce((n,item)=>n+offHands(item,options[15],canDual).length,0);
+ return options.reduce((n,choices,slot)=>slot===14||slot===15?n:n*choices.length,hands);
+}
+function eachCombination(options,canDual,accept,maxVisits=Infinity){
+ const gear=[];
  let visited=0;
  function visit(i){
-  if(++visited>50000)throw Error("Too many combinations. Remove alternatives in Top Gear.");
-  if(i===slots.length){
-   if(!validCombo(gear)||gemIssues(gear).errors.length)return;
-   const label=gear.map((x,j)=>signature(x)===signature(state.base[j])?'':slots[j]+' · '+(x?(enrich(x).name||'#'+x.id)+(x.gems?.some(Boolean)?' ['+x.gems.join(', ')+']':'')+(x.enchant?' +'+x.enchant:''):'empty')).filter(Boolean).join(' / ');
-   rows.push({gear:clone(gear),equipment:simSet(gear),label:label||'Equipped'});
-   if(rows.length>20)throw Error('More than 20 sets. Remove alternatives in Top Gear or compare just the candidate.');
-   return;
-  }
-  let choices=options[i];
-  if(i===15&&!titanGripMode()&&isTwoHand(gear[14]))choices=[null];
-  else if(i===15&&choices.some(Boolean)&&!titanGripMode()&&isTwoHand(state.base[14])&&isTwoHand(state.candidate[14]))choices=choices.filter(Boolean);
-  for(const item of choices){gear[i]=item;visit(i+1);}
+   if(++visited>maxVisits)throw Error("Too many combinations. Uncheck alternatives in Top Gear.");
+   if(i===slots.length)return accept(gear);
+   const choices=i===15?offHands(gear[14],options[i],canDual):options[i];
+   for(const item of choices){gear[i]=item;visit(i+1);}
  }
  visit(0);
+}
+window.gearLabPool=(excluded=[],canDual=titanGripMode())=>{
+ // Never let automatic off-hand clearing silently change Equipped.
+ if(!validCombo(state.base,canDual))throw Error("Check equipped weapons, unique gear and gem limits for the simulation profile.");
+ const rows=[],original=state.base.map((item,slot)=>poolKey(slot,item));
+ eachCombination(selectedOptionsBySlot(),canDual,gear=>{
+   const label=gear.map((item,j)=>poolKey(j,item)===original[j]?"":slots[j]+" · "+poolLabel(item)).filter(Boolean).join(" / ");
+   const problem=!validCombo(gear,canDual)?"Duplicate unique gear, gem limit or incompatible weapons.":gemIssues(gear).errors[0];
+   if(problem){
+     if(!label)throw Error("Equipped · "+problem);
+     excluded.push(label+" · "+problem);
+     return;
+   }
+   rows.push({gear:clone(gear),equipment:simSet(gear),label:label||"Equipped"});
+   if(rows.length>20)throw Error("More than 20 sets. Uncheck alternatives in Top Gear or compare just the candidate.");
+ },50000);
  return rows;
 };
 window.gearLabApplySet=gear=>{state.candidate=clone(gear);refresh();setTab('gear');};
@@ -784,7 +1005,7 @@ function simRace(profile){
  return ({1:'Human',2:'Orc',3:'Dwarf',4:'Night Elf',5:'Undead',6:'Tauren',7:'Gnome',8:'Troll',10:'Blood Elf',11:'Draenei'})[profile.race]||'';
 }
 function simEquipment(){return simSet(state.candidate);}
-window.gearLabSimInputs=()=>{const p=state.profile;if(!p)return null;return{name:p.name,realm:p.realm,classKey:classKey(),race:simRace(p),spec:activeSpec()?.name||'',player:p.raw?.player,full:p.raw?.player&&p.raw?.encounter?p.raw:null,assumed:inferredSpec(classKey(),specsFor(classKey())).reason.startsWith('Assumed'),manualSpec:!!p.dpsSpec&&p.dpsSpec!=='auto',professions:Array.isArray(p.raw?.professions)?clone(p.raw.professions):[p.raw?.player?.profession1,p.raw?.player?.profession2].filter(Boolean),pool:state.pool,level:p.level,equipped:simSet(state.base),candidate:simSet(state.candidate),unassigned:state.unassigned.length,valid:validCombo(state.base)&&validCombo(state.candidate)};};
+window.gearLabSimInputs=()=>{const p=state.profile;if(!p)return null;return{name:p.name,realm:p.realm,classKey:classKey(),race:simRace(p),spec:activeSpec()?.name||'',player:p.raw?.player,full:p.raw?.player&&p.raw?.encounter?p.raw:null,assumed:inferredSpec(classKey(),specsFor(classKey())).reason.startsWith('Assumed'),manualSpec:!!p.dpsSpec&&p.dpsSpec!=='auto',professions:Array.isArray(p.raw?.professions)?clone(p.raw.professions):[p.raw?.player?.profession1,p.raw?.player?.profession2].filter(Boolean),pool:state.pool,topGearOff:p.topGearOff,level:p.level,equipped:simSet(state.base),candidate:simSet(state.candidate),unassigned:state.unassigned.length};};
 $('exportGear').onclick=()=>download('gear-equipment.json',simEquipment());$('exportSim').onclick=()=>{let raw=state.profile?.raw||{};let out=raw.player?clone(raw):raw.gear?{...clone(raw),gear:simEquipment()}:{player:{name:String(state.profile?.name??'Imported'),...(typeof raw.race==='number'?{race:raw.race}:{}),...(typeof raw.class==='number'?{class:raw.class}:{})}};if(out.player){out.player.equipment=simEquipment();if(!raw.player&&globalThis.GearRules&&state.profile){
  const cls=GearRules.classes[classKey()],race=GearRules.enumValue(simRace(state.profile),GearRules.races,'race');
  if(cls)out.player.class=cls;if(race)out.player.race=race;
@@ -793,4 +1014,4 @@ $('demo').onclick=()=>{importCharacter({"name": "DemoPriest", "realm": "Icecrown
 document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;let d=el.dataset;if(d.gems!==undefined){gemEditor(+d.gems,d.gear||"candidate");return;}if(d.tab)setTab(d.tab);if(d.pick!==undefined)chooser(+d.pick);if(d.edit!==undefined){let i=+d.edit;customEditor(i,state.candidate[i]||state.base[i]);}if(d.choose!==undefined)apply(+d.slot,itemRecord(state.db[d.choose]));if(d.assign!==undefined){let i=+d.assign,s=+$('assign'+i).value;if(state.base[s]&&!confirm('Replace existing equipped slot?'))return;state.base[s]=state.unassigned.splice(i,1)[0];state.candidate[s]=clone(state.base[s]);refresh();}if(d.lib!==undefined){let it=itemRecord(state.db[d.lib]),o=candidateSlots(it);if(!o.length&&possible(it).length)return status('Incompatible item for the selected class.','error');if(o.length===1)apply(o[0],it);else{modal('Choose slot',`<select id="libSlot">${(o.length?o:slots.map((_,i)=>i)).map(i=>`<option value="${i}">${slots[i]}</option>`).join('')}</select><button id="libUse">Use candidate</button>`);$('libUse').onclick=()=>apply(+$('libSlot').value,it);}}if(d.remove!==undefined){let [i,j]=d.remove.split(',').map(Number);state.pool[i].splice(j,1);refresh();}if(d.result!==undefined){state.candidate=clone(optCache[+d.result].gear);refresh();setTab('gear');}if(d.profile!==undefined){let key=Object.keys(state.profiles)[+d.profile],p=state.profiles[key];storeProfile();Object.assign(state,clone(p));resolveUnassigned();optCache=[];save();render();closeModal();if(state.unassigned.length)void autoAssign();}if(d.deleteProfile!==undefined){let key=Object.keys(state.profiles)[+d.deleteProfile];if(confirm('Delete saved profile '+key+'?')){delete state.profiles[key];save();closeModal();}}});
 const gearRulesSource=globalThis.gearRulesFactory?'globalThis.gearRulesFactory='+globalThis.gearRulesFactory.toString()+';globalThis.GearRules=globalThis.gearRulesFactory();':'';
 const sourceHTML='<!doctype html>'+document.documentElement.outerHTML; seedVerified(); initDpsControls(); if(embeddedLibrary){resolveUnassigned();} if(location.protocol==='http:')fetch('/api/status').then(r=>r.json()).then(j=>{localServer=!!j.local;$('mode').textContent=localServer?'LOCAL SERVER · OFFLINE READY':'LOCAL WORKSPACE';}).catch(()=>{});render();
-</script><script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=simdb-5',{updateViaCache:'none'}).catch(e=>console.warn('Offline cache unavailable',e));</script><script src="./sim-beta.js?v=simdb-5"></script></body></html>
+</script><script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=simdb-6',{updateViaCache:'none'}).catch(e=>console.warn('Offline cache unavailable',e));</script><script src="./sim-comparison.js?v=simdb-6"></script><script src="./sim-beta.js?v=simdb-6"></script></body></html>

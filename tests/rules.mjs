@@ -7,6 +7,21 @@ const [html,presets,loadouts]=await Promise.all(['../index.html','../sim-presets
  return path.endsWith('html')?text:JSON.parse(text);
 }));
 for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
+const [controller,worker,shell]=await Promise.all(['sim-beta.js','sim-worker.js','sw.js'].map(
+ file=>readFile(new URL('../'+file,import.meta.url),'utf8')));
+const build=controller.match(/const BUILD="([^"]+)"/)[1];
+assert.ok(worker.includes('const BUILD="'+build+'"'));
+assert.ok(html.includes('sw.js?v='+build));
+for(const name of ['sim-comparison.js','sim-beta.js','sim-rules.js','sim-worker.js','sim-presets.json']){
+ const asset=name+'?v='+build;
+ assert.ok(shell.includes(asset),'missing cached asset '+asset);
+ if(!['sim-worker.js','sim-presets.json'].includes(name))assert.ok(html.includes(asset),'missing script '+asset);
+}
+assert.ok(html.indexOf('sim-comparison.js?v=')<html.indexOf('sim-beta.js?v='));
+for(const match of controller.matchAll(/\$\("([^"]+)"\)/g)){
+ assert.ok(html.includes('id="'+match[1]+'"'),'missing simulator control '+match[1]);
+}
+console.log('PASS: simulator scripts, worker, offline cache and UI controls agree');
 const trees={
  deathknight:['Blood','Frost','Unholy'],druid:['Balance','Feral Combat','Restoration'],
  hunter:['Beast Mastery','Marksmanship','Survival'],mage:['Arcane','Fire','Frost'],
@@ -52,7 +67,54 @@ assert.equal(data.gems.get(49110).copied,undefined);
 draft[14]={id:2};draft[1]={id:3,gems:[49110]};
 assert.equal(r.copyUpgrades(base,draft,data,9).gems,1);
 assert.equal(draft[14].gems[1],40111);
+assert.equal(r.copyUpgrades(base,draft,data,9).gems,0,'repeat Copy cannot duplicate the red gem');
+assert.deepEqual(draft[14].gems,[0,40111]);
+draft[1]=null;
+base[14].gems=[49110,40111];
+draft[14]={id:2,gems:[40125]};
+assert.equal(r.copyUpgrades(base,draft,data,9).gems,2);
+assert.deepEqual(draft[14].gems,[40125,40111,49110],'move prismatic to preserve the socket bonus');
+base[14].gems=[40111,40111];
+draft[14]={id:2,gems:[0,40111]};
+assert.equal(r.copyUpgrades(base,draft,data,9).gems,1,'honor the quantity in Equipped');
+assert.equal(r.copyUpgrades(base,draft,data,9).gems,0);
+assert.deepEqual(draft[14].gems,[40111,40111]);
 assert.ok(r.equipmentIssue({type:1,armorType:4},3,0));
 assert.ok(r.equipmentIssue({type:14,rangedWeaponType:5},2,16));
 assert.equal(r.equipmentIssue({type:14,rangedWeaponType:5},4,16),'');
 console.log('PASS: preset detection, meta colors, enchants, copying and class restrictions');
+assert.ok(r.equipmentIssue({type:12,factionRestriction:2},5,12,false,r.races.human));
+assert.equal(r.equipmentIssue({type:12,factionRestriction:2},5,12,false,r.races.undead),'');
+for(const [key,field,option] of [
+  ['mage:fire','mage','focusMagicPercentUptime'],
+  ['mage:arcane','mage','focusMagicPercentUptime'],
+  ['druid:feralcombat','feralDruid','assumeBleedActive'],
+  ['rogue:subtlety','rogue','honorOfThievesCritRate']
+]){
+  const preset=presets.presets[key];
+  for(const environment of ['solo','raid']){
+    const player=structuredClone(preset.player);
+    const req={raid:{parties:[{players:[player]}]},encounter:structuredClone(presets.encounter)};
+    r.configureEncounter(req,preset,key,{environment,bloodlust:false});
+    assert.equal(Boolean(player[field].options[option]),environment==='raid',key+' '+environment);
+  }
+}
+console.log('PASS: faction restrictions and Solo buff assumptions');
+const cast=(spellId,tag=0)=>({castSpell:{spellId:{spellId,tag}}});
+for(const bloodlust of [false,true]){
+ const preset=presets.presets['shaman:elemental'],player=structuredClone(preset.player);
+ const direct=cast(2825),external=cast(2825,-1),ordinary=cast(60043);
+ player.rotation={
+   prepullActions:[{action:cast(32182,-1)}],
+   priorityList:[
+     {action:{schedule:{innerAction:external}}},
+     {action:{strictSequence:{actions:[direct,ordinary]}}},
+     {action:{sequence:{actions:[external]}}}
+   ]
+ };
+ const req={raid:{parties:[{players:[player]}]},encounter:structuredClone(presets.encounter)};
+ r.configureEncounter(req,preset,'shaman:elemental',{environment:'solo',bloodlust});
+ assert.deepEqual(player.rotation.prepullActions,[]);
+ assert.deepEqual(player.rotation.priorityList,[{action:{strictSequence:{actions:bloodlust?[direct,ordinary]:[ordinary]}}}]);
+}
+console.log('PASS: managed prepull, scheduled and nested Bloodlust actions');
