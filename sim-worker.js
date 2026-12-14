@@ -565,7 +565,7 @@
    See licenses/GO-LICENSE.txt and licenses/WOWSIMS-LICENSE.txt. */
 const ENGINE_URL='https://raw.githubusercontent.com/Poli93/poli93.github.io/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk/lib.wasm';
 const ENGINE_SHA='593dc977634b7eef5112cabf462e8f07f4110de5';
-const BUILD="simdb-5";
+const BUILD="simdb-6";
 if(!globalThis.GearRules)importScripts("./sim-rules.js?v="+BUILD);
 const rules=globalThis.GearRules;
 let ready=false;
@@ -622,30 +622,33 @@ async function loadSimDatabase(name){
   })());
   return dbPromises.get(name);
 }
+function gearError(message){
+  return Object.assign(new Error(message),{invalidGear:true});
+}
 function validateEquipment(player,indexes){
   const lookup=(kind,id)=>indexes.map(db=>db[kind].get(id)).find(Boolean);
   const items=player.equipment.items,seen=new Set(),gems=new Set(),prof=new Set();
   const colors={2:0,3:0,4:0},metas=[],notes=new Set();
   const trees=player.talentsString?.split('-')||[];
-  const titansGrip=player.class===9&&trees[1]?.[26]==='1';
+  const titansGrip=rules.hasTitansGrip(player);
   const dualShaman=player.class===7&&trees[1]?.[19]==='1';
   const trained=[player.profession1,player.profession2].filter(Boolean);
   if(!rules.eligibleRaces[player.class]?.includes(player.race))throw Error('Invalid WotLK class/race combination. Check your character import.');
-  if(items.length>17)throw Error('Expected at most 17 combat equipment slots.');
+  if(items.length>17)throw gearError('Expected at most 17 combat equipment slots.');
   const defs=items.map(x=>lookup('items',x?.id));
   const mh=defs[14],oh=defs[15],range=defs[16];
-  if(oh&&!mh)throw Error('Select a main hand before equipping an off hand.');
+  if(oh&&!mh)throw gearError('Select a main hand before equipping an off hand.');
   if(oh&&(mh.handType===4||oh.handType===4)){
     if(!titansGrip||[mh,oh].some(x=>x.handType===4&&![1,4,9].includes(x.weaponType)))
-      throw Error("Incompatible two-hand combination. Titan’s Grip requires axes, maces or swords for two-handed slots.");
+      throw gearError("Incompatible two-hand combination. Titan’s Grip requires axes, maces or swords for two-handed slots.");
   }
-  if(player.hunter&&![1,2,3].includes(range?.rangedWeaponType))throw Error('Hunter requires a bow, crossbow or gun.');
+  if(player.hunter&&![1,2,3].includes(range?.rangedWeaponType))throw gearError('Hunter requires a bow, crossbow or gun.');
   if(player.rogue&&trees[0]?.[23]==='1'&&(mh?.weaponType!==2||oh?.weaponType!==2))
-    throw Error('Mutilate requires daggers in both hands.');
+    throw gearError('Mutilate requires daggers in both hands.');
   if((player.protectionWarrior||player.protectionPaladin)&&oh?.weaponType!==7)
-    throw Error('The Protection rotation requires an off-hand shield.');
+    throw gearError('The Protection rotation requires an off-hand shield.');
   if((player.warrior||player.rogue||player.deathknight||player.tankDeathknight||player.retributionPaladin||player.enhancementShaman)&&!mh?.weaponSpeed)
-    throw Error('Missing a main-hand weapon for this rotation.');
+    throw gearError('Missing a main-hand weapon for this rotation.');
   const rogue=player.rogue?.options;
   if(rogue&&!rogue.applyPoisonsManually&&mh?.weaponSpeed&&oh?.weaponSpeed){
     const fastMain=mh.weaponSpeed<=oh.weaponSpeed;
@@ -659,14 +662,15 @@ function validateEquipment(player,indexes){
     if(!item?.id)continue;
     const def=defs[slot];
     if(def.type!==rules.slotTypes[slot]||slot===14&&def.handType===3||slot===15&&def.handType===1)
-      throw Error(def.name+' does not fit equipment slot '+(slot+1));
-    const issue=rules.equipmentIssue(def,player.class,slot,dualShaman);
-    if(issue)throw Error(def.name+' — '+issue+'.');
-    if(def.unique&&seen.has(item.id))throw Error(def.name+' is unique-equipped.');
+      throw gearError(def.name+' does not fit equipment slot '+(slot+1));
+    const issue=rules.equipmentIssue(def,player.class,slot,dualShaman,player.race);
+    if(issue)throw gearError(def.name+' — '+issue+'.');
+    if(def.requiredProfession)prof.add(def.requiredProfession);
+    if(def.unique&&seen.has(item.id))throw gearError(def.name+' is unique-equipped.');
     seen.add(item.id);
     if(item.enchant){
       const enchant=rules.findEnchant(enchants,item.enchant,def,player.class);
-      if(!enchant)throw Error('Invalid enchant #'+item.enchant+' for '+def.name+'.');
+      if(!enchant)throw gearError('Invalid enchant #'+item.enchant+' for '+def.name+'.');
       item.enchant=enchant.effectId;
       if(enchant.requiredProfession)prof.add(enchant.requiredProfession);
       enchantCount++;
@@ -676,35 +680,35 @@ function validateEquipment(player,indexes){
     for(const [i,id] of (item.gems||[]).entries()){
       if(!id)continue;
       const gem=lookup('gems',id);
-      if(gem.unique&&gems.has(id))throw Error(gem.name+' is unique-equipped.');
+      if(gem.unique&&gems.has(id))throw gearError(gem.name+' is unique-equipped.');
       gems.add(id);
       const extra=[5,6,7].includes(slot);
       if(i>=natural.length+Number(extra)||(natural[i]===1)!==(gem.color===1))
-        throw Error(gem.name+' does not fit '+def.name+'. Check socket positions.');
+        throw gearError(gem.name+' does not fit '+def.name+'. Check socket positions.');
       if(i>=natural.length&&slot!==7)prof.add(2);
       if(gem.requiredProfession)prof.add(gem.requiredProfession);
-      if(gem.requiredProfession===7&&++eyes>3)throw Error("At most three Dragon’s Eye gems can be equipped.");
+      if(gem.requiredProfession===7&&++eyes>3)throw gearError("At most three Dragon’s Eye gems can be equipped.");
       if(gem.color===1)metas.push({item,i,gem});
       else rules.addColor(colors,gem.color);
       gemCount++;
     }
   }
-  if(prof.size>2)throw Error('This gear needs more than two primary professions.');
+  if(new Set([...trained,...prof]).size>2)
+    throw gearError('These items and the selected professions require more than two primary professions.');
   for(const need of prof){
     if(trained.includes(need))continue;
     const name=Object.keys(rules.professions).find(k=>rules.professions[k]===need);
-    if(trained.length===2)throw Error('Gear requires '+name+'. Check the character professions.');
     notes.add('Requires '+name+' (profession missing from import). Check your setup.');
   }
   // The upstream Go engine counts every gem supplied. Mirror the upstream UI:
   // deactivate the meta on this request only; never change the saved character.
   for(const {item,i,gem} of metas){
     const active=rules.metaActive(gem.id,colors);
-    if(active===null)throw Error('Unknown meta requirement for '+gem.name+'.');
+    if(active===null)throw gearError('Unknown meta requirement for '+gem.name+'.');
     if(!active)item.gems[i]=0;
     notes.add(gem.name+(active?' active.':' inactive — bonus excluded.'));
   }
-  if(empty)notes.add(empty+' empty or unreported natural sockets.');
+  if(empty)notes.add(empty+' empty or unreported natural '+(empty===1?'socket.':'sockets.'));
   if(!enchantCount)notes.add('No enchants reported.');
   return {notes:[...notes],gemCount,enchantCount};
 }
@@ -724,11 +728,10 @@ async function attachSimDatabase(request){
   if(needMore)indexes.push(await loadSimDatabase('leftover_db.json'));
   for(const item of player.equipment.items){
     if(!item?.id)continue;
-    if(!indexes.some(db=>db.items.has(item.id)))throw Error('Unknown item #'+item.id+'. No gear was removed.');
-    for(const id of item.gems||[])if(id&&!indexes.some(db=>db.gems.has(id)))throw Error('Unknown gem #'+id+' on item #'+item.id+'.');
+    if(!indexes.some(db=>db.items.has(item.id)))throw gearError('Unknown item #'+item.id+'. No gear was removed.');
+    for(const id of item.gems||[])if(id&&!indexes.some(db=>db.gems.has(id)))throw gearError('Unknown gem #'+id+' on item #'+item.id+'.');
   }
-  let audit;
-  try{audit=validateEquipment(player,indexes);}catch(error){error.invalidGear=true;throw error;}
+  const audit=validateEquipment(player,indexes);
   const resolved=buildSimDatabase(player.equipment,indexes);
   if(resolved.missing.length)throw Error('Missing definitions for '+resolved.missing.join(', ')+'.');
   player.database=resolved.database;
@@ -797,7 +800,7 @@ self.onmessage=async e=>{
     const unit=player?.dps;
     if(!unit||!Number.isFinite(unit.avg)||unit.avg<=0)throw Error('No positive player DPS returned. Check rotation and encounter.');
     const values=unit.allValues??unit.all_values;
-    if(request.simOptions.saveAllValues&&values?.length!==request.simOptions.iterations)
+    if(request.simOptions.saveAllValues&&(!Array.isArray(values)||values.length!==request.simOptions.iterations||!values.every(Number.isFinite)))
       throw Error('Incomplete fight results. Comparison stopped.');
     // Owner DPS already includes pets. Expose their contribution separately.
     const petDps=(player.pets||[]).reduce((sum,pet)=>sum+(pet.dps?.avg||0),0);

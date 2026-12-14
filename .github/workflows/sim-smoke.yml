@@ -2,9 +2,11 @@ name: Combat WASM smoke test
 on:
   push:
     paths:
-      - 'sim-worker.js'
+      - 'index.html'
+      - 'sim-*.js'
       - 'sim-presets.json'
-      - 'tests/sim-smoke.mjs'
+      - 'sw.js'
+      - 'tests/**'
       - '.github/workflows/sim-smoke.yml'
   workflow_dispatch:
 permissions:

@@ -1,14 +1,21 @@
 # Warmane Gear Lab
 
-A browser-based WotLK 3.3.5a equipment comparison tool for level 80 characters. Combat build **simdb-5** covers ten classes and 31 damage profiles.
+A browser-based WotLK 3.3.5a equipment comparison tool for level 80 characters. Combat build **simdb-6** covers ten classes and 31 damage profiles.
 
 ## Compare gear
 
 1. Import an Armory character JSON or a single-player WoWSims export. Confirm your specialization, race, professions, gems and enchants. Armory summaries can omit enhancements. A complete simulator export with an explicit priority list supplies its own build, rotation and encounter in Auto.
-2. Select **Change** on an equipment slot and enter an item ID. **Copy compatible gems & enchants** fills empty positions on replacements. It leaves existing selections in place and has an undo button. Review socket bonuses, unique gems and any extra sockets before simulating.
+2. Select **Change** on an equipment slot and enter an item ID. **Copy compatible gems & enchants** fills empty positions on replacements, matches socket colors where possible and saves each new variant in Top Gear. It preserves existing choices and counts gems already present. **Undo copy** restores the candidate and removes only the variants added by that copy.
 3. Choose Solo, Raid or ICC. ICC adds Strength of Wrynn. Target type is independent of the raid setting. Select Undead for an undead encounter. Advanced options include consumables, professions, Bloodlust, Draenei party presence, reaction time and repeatable or new random samples.
-4. **Run combat comparison** compares the equipped and candidate sets. **Simulate Top Gear** tests up to 20 combinations from equipped, candidate and saved alternatives. Remove unwanted choices in Top Gear to narrow the search. Ranking by stat weights uses a separate heuristic.
-5. Review the mean DPS, interval, actual character stats, set bonuses, missed attacks, ability breakdown and pet damage. A difference whose interval includes zero remains uncertain. Increase the fights per set and repeat with a new sample when upgrades are close.
+4. **Run combat comparison** compares Equipped and Candidate. Review the mean DPS, the interval for the difference, character stats, set bonuses, missed attacks and damage by ability and pet.
+
+## Top Gear
+
+1. **Choose alternatives** opens a checklist grouped by slot. Uncheck choices to keep them saved for later. The same item with different gems, socket positions or enchants counts as a separate choice. Equipped always stays in the comparison.
+2. **Simulate selected sets** tests up to 20 combinations including Equipped. The displayed count estimates the search size before validation. Unusable alternatives are listed with reasons. An invalid baseline or an engine failure stops the comparison. **Rank by stat weights** provides a separate quick estimate for items with known stats.
+3. Check how many other sets are too close to the highest mean to call. Use **Reference set** and **Inspect set** to compare any pair without rerunning the fights. Each bar shows a DPS difference and its interval relative to the selected reference. The vertical line marks zero. **Apply** copies a set to Candidate and leaves Equipped unchanged.
+4. For a close decision, select **Recheck this pair** to run 1,000 to 10,000 fresh fights per set under the original conditions. The recheck reports the two means, difference, interval and seed separately. It leaves the original ranking in place. Choose a sample size before rechecking. Repeating tests until one shows a gain increases the risk of a false positive.
+5. To reproduce a sample, select **Random seeds → Use a specific seed** in the advanced settings. Enter the reported seed and keep the fight count, build and encounter unchanged. Use the same sets to reproduce the interval adjustment.
 
 ## Profiles
 
@@ -30,14 +37,16 @@ Auto uses the equipped character when selecting a profile. Comparisons keep the 
 ## Accuracy and limitations
 
 - The engine uses verified Poli93 item, enchant and gem definitions by ID. Manual stat overrides apply to the quick estimate only. The main database contains 8,044 items. Individual lookups can also use 12,447 additional records with item type and stat data. Coverage of a particular proc or server-specific modification requires independent validation.
-- Raid mode assumes standard buffs and boss debuffs including Kings, Might, Wisdom, replenishment, armor reduction, spell hit and damage modifiers. Consumables default to off. The equipment report highlights empty sockets, missing profession data and inactive meta gems. Check the rotation diagnostics for optional actions unavailable to the build.
-- The worker compares corresponding fights using identical seed ranges. Approximate 95% intervals use the sample variance of paired DPS differences. Top Gear applies a Bonferroni adjustment across comparisons with equipped gear. Those intervals do not establish that the highest mean beats every other alternative. They address sampling noise only. The models have not been calibrated against Warmane combat logs.
+- Raid mode assumes standard buffs and boss debuffs including Kings, Might, Wisdom, replenishment, armor reduction, spell hit and damage modifiers. Solo removes assumed external Focus Magic, bleeds and party crits. Shaman presets allow a personal Bloodlust in Solo. Turning Bloodlust off also disables the preset's own cast. Full settings exports keep their own rotation and buffs. Consumables default to off.
+- Gear checks use class, faction, talent, slot, socket, unique item and profession requirements from the pinned data. Unknown items and gems cannot contribute invented stats. The report flags empty sockets, missing profession data and inactive meta gems. Check the rotation diagnostics for optional actions unavailable to the build.
+- Each set uses the same seed ranges. Approximate 95% intervals use paired per-fight DPS differences and Student's t distribution. Top Gear applies a Bonferroni correction across every pair of valid sets (up to 190 pairs for 20 sets), so you can change the reference after viewing the results. A clear leader must beat every other tested set. An interval crossing zero leaves the direction uncertain. A recheck uses a separate sample and a single pair.
+- The intervals measure simulation sampling noise only. The models have not been calibrated against Warmane combat logs. Results depend on the talents, rotation, encounter, gear data and server mechanics.
 - The worker processes up to 500 fights at a time, reuses exact matching batches in memory and closes after 45 seconds of inactivity. The maximum is 10,000 fights per set. Identical sets can share one calculation. Pet contributions are included once in total DPS.
 - The instant estimate uses simplified formulas. Its stat assumptions are independent of the combat simulation. The Hunter estimate counts the shared attack power component of WoWSims arrays once. The embedded weapon catalog corrects stale automatic weapon data while preserving manual edits.
 
 ## Validation
 
-Run `node tests/sim-smoke.mjs` with Node 22 or newer. This runs the offline checks and downloads verified assets for a demo Priest and 31 real-engine comparisons using class-specific loadouts. Tests check signature casts, full stat changes, set bonuses, tank damage taken, pet contributions, inactive metas, enchant aliases, invalid gear and agreement between the damage breakdown and totals. The smoke test uses short runs to check behavior. Use `SIM_FIGHTS=100 node tests/sim-smoke.mjs` for a longer pass. Set `SIM_FIXTURES` to a directory with the matching lib.wasm, db.json and leftover_db.json to use local copies. Hash verification remains enabled.
+Run `node tests/sim-smoke.mjs` with Node 22 or newer. This runs offline checks and downloads verified assets for a demo Priest, a three-way Top Gear ranking and 31 real-engine comparisons using class-specific loadouts. Tests cover paired intervals, batch boundaries, buff toggles, signature casts, stat changes, set bonuses, tank damage taken, pet contributions, inactive metas, enchant aliases, invalid gear and agreement between the damage breakdown and totals. Use `SIM_FIGHTS=100 node tests/sim-smoke.mjs` for a longer pass. Set `SIM_FIXTURES` to a directory with the matching lib.wasm, db.json and leftover_db.json to use local copies. Hash verification remains enabled.
 
 ### Example Hunter comparison
 
@@ -45,9 +54,11 @@ Run `SIM_NECKS=1 SIM_FIGHTS=1000 node tests/sim-smoke.mjs` to reproduce this exa
 
 | Profile | Gem ID | Equipped DPS | Candidate DPS | Mean change | Approx. 95% interval in DPS |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Marksmanship | 40117 | 19588.64 | 19717.84 | +129.20 | +85.64 to +172.75 |
-| Survival | 40112 | 18237.65 | 18272.73 | +35.08 | −5.21 to +75.37 |
-| Beast Mastery | 40112 | 16701.30 | 16817.53 | +116.23 | +82.40 to +150.07 |
+| Marksmanship | 40117 | 19588.64 | 19717.84 | +129.20 | +85.59 to +172.81 |
+| Survival | 40112 | 18237.65 | 18272.73 | +35.08 | −5.26 to +75.42 |
+| Beast Mastery | 40112 | 16701.30 | 16817.53 | +116.23 | +82.36 to +150.11 |
+
+With the same Marksmanship setup and just 100 fights per set, add the normal version (50421) to Top Gear. The heroic version beats Equipped by 206.79 DPS (adjusted interval +40.12 to +373.46). Its lead over the normal version is 120.69 DPS (−32.82 to +274.21). That second interval includes zero, so the ranking flags the closest competitor for a recheck.
 
 ## Deployment and sources
 

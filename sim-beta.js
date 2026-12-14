@@ -2,14 +2,15 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD="simdb-5";
+const BUILD="simdb-6";
 if(!$("simBeta"))return;
-if(!globalThis.GearRules){$("simBetaStatus").textContent="Simulation rules unavailable. Reload the online app.";return;}
+if(!globalThis.GearRules||!globalThis.GearComparison){$("simBetaStatus").textContent="Simulation rules unavailable. Reload the online app.";return;}
 const {classes,races,professions,enumValue,presetFor,configureEncounter}=GearRules;
+const {aggregate,rankSets,verdict}=GearComparison;
 const copy=x=>JSON.parse(JSON.stringify(x));
 const fmt=x=>Number(x).toLocaleString("en-US",{maximumFractionDigits:2});
 const controls=["simBetaPreset","simBetaIterations","simBetaDuration","simEnvironment","simTarget","simLust",
-  "simHeroicPresence","simConsumes","simReaction","simProf1","simProf2","simSeeds"];
+  "simHeroicPresence","simConsumes","simReaction","simProf1","simProf2","simSeeds","simCustomSeed"];
 const fixedInExport=new Set(["simEnvironment","simTarget","simLust","simHeroicPresence","simConsumes","simReaction","simProf1","simProf2"]);
 let template=null,worker=null,serial=0,timeout=null,loaded=null,lastSignature=null,busy=false,lastCharacter=null;
 let inFlight=null,fileSequence=0;
@@ -17,6 +18,7 @@ const cache=new Map();
 function status(t,error=false){
  $("simBetaStatus").textContent=t;
  $("simBetaStatus").style.color=error?"var(--red)":"";
+ if(busy&&lastSignature)$("simRecheckProgress").textContent=t;
 }
 function useFull(s){
  return $("simBetaPreset").value==="auto"&&!s?.manualSpec&&s?.full?.player?.rotation?.priorityList?.length&&s.player.talentsString;
@@ -28,18 +30,17 @@ for(const id of ["simProf1","simProf2"]){
  $(id).add(new Option("Not specified","0"));
  for(const [name,n] of Object.entries(professions))$(id).add(new Option(name[0].toUpperCase()+name.slice(1),String(n)));
 }
-function getSnapshot(){
+function getSnapshot(pool=false){
  const s=window.gearLabSimInputs?.();
  if(!s?.name)throw Error("Import a character first.");
  if(Number(s.level)&&Number(s.level)!==80)throw Error("Combat presets require level 80.");
  if(s.unassigned)throw Error("Resolve all equipment slots before simulating.");
- if(!s.valid)throw Error("Resolve incompatible weapons, duplicate unique items or gem restrictions.");
- if(!s.equipped?.items?.some(x=>x.id)||!s.candidate?.items?.some(x=>x.id))throw Error("No equipment to simulate.");
+ if(!s.equipped?.items?.some(x=>x.id)||!pool&&!s.candidate?.items?.some(x=>x.id))throw Error("No equipment to simulate.");
  return s;
 }
 function signature(s){
- const pool=Object.values(s.pool||{}).map(rows=>rows.map(i=>[i?.id,i?.gems,i?.enchant]));
- return JSON.stringify([s.name,s.realm,s.classKey,s.race,s.spec,s.level,s.professions,s.manualSpec,s.player,s.full,pool,
+ const pool=Object.entries(s.pool||{}).map(([slot,rows])=>[slot,rows.map(i=>[i?.id,i?.gems,i?.enchant])]);
+ return JSON.stringify([s.name,s.realm,s.classKey,s.race,s.spec,s.level,s.professions,s.manualSpec,s.player,s.full,s.topGearOff,pool,
    s.equipped,s.candidate,controls.map(id=>$(id).type==="checkbox"?$(id).checked:$(id).value)]);
 }
 function terminate(){
@@ -52,8 +53,16 @@ function syncControls(){
  const s=window.gearLabSimInputs?.(),chosen=$("simBetaPreset").value;
  const external=chosen==="custom"||useFull(s);
  const solo=$("simEnvironment").value==="solo";
- for(const id of controls)$(id).disabled=busy||!!(external&&fixedInExport.has(id))||(solo&&["simLust","simHeroicPresence"].includes(id));
- $("simBetaRun").disabled=$("simPool").disabled=$("simBetaFile").disabled=busy;
+ const personalLust=solo&&s?.classKey==="shaman";
+ $("simLustLabel").textContent=personalLust?"Cast Bloodlust / Heroism in Solo":"Bloodlust / Heroism in raids";
+ $("simSeedField").hidden=$("simSeeds").value!=="custom";
+ for(const id of controls)$(id).disabled=busy||!!(external&&fixedInExport.has(id))||
+   (solo&&(id==="simHeroicPresence"||id==="simLust"&&!personalLust));
+ $("simBetaRun").disabled=$("simPool").disabled=$("runChoices").disabled=$("simBetaFile").disabled=busy;
+ for(const id of ["simReference","simInspect","simRecheck","simRecheckFights"])$(id).disabled=busy;
+ $("simRecheck").hidden=busy&&!!lastSignature;
+ $("simCancelRecheck").hidden=$("simRecheckProgress").hidden=!busy||!lastSignature;
+ $("simRanking").inert=busy;
  $("simBetaCancel").disabled=!busy;
  $("simProgress").hidden=!busy;
  let text="Import a level 80 character to select a build.";
@@ -76,7 +85,7 @@ function invalidate(){
  syncControls();
  if(!lastSignature&&!inFlight)return;
  let now;
- try{now=signature(getSnapshot());}catch(_){now=null;}
+ try{now=signature(getSnapshot(true));}catch(_){now=null;}
  if((inFlight&&inFlight!==now)||(lastSignature&&lastSignature!==now)){
    if(busy)stop();
    $("simBetaResults").hidden=true;
@@ -173,7 +182,10 @@ async function requestFor(s){
    req={raid:{parties:[{players:[player]}],numActiveParties:1},encounter:copy(loaded.encounter),simOptions:{}};
    configureEncounter(req,preset,selected,options);
    const buffs=[$("simEnvironment").selectedOptions[0].textContent];
-   if(options.environment!=="solo"&&options.bloodlust)buffs.push("Bloodlust");
+   if(options.bloodlust){
+     if(options.environment!=="solo")buffs.push("Bloodlust");
+     else if(s.classKey==="shaman")buffs.push("self-cast Bloodlust");
+   }
    if(options.environment!=="solo"&&options.heroicPresence)buffs.push("Heroic Presence");
    if(options.consumes)buffs.push($("simConsumes").selectedOptions[0].textContent);
    label=preset.name+" · "+source+" · "+$("simTarget").selectedOptions[0].textContent+" · "+buffs.join(" + ");
@@ -191,75 +203,154 @@ async function requestFor(s){
  const duration=Number($("simBetaDuration").value),iterations=Number($("simBetaIterations").value);
  if(![60,120,180,300,600].includes(duration)||![100,500,1000,3000,6000,10000].includes(iterations))throw Error("Invalid simulation settings");
  Object.assign(req.encounter,{duration,durationVariation:0,useHealth:false});
- const seed=$("simSeeds").value==="new"?1+crypto.getRandomValues(new Uint32Array(1))[0]:20261207;
+ const mode=$("simSeeds").value;
+ const seed=mode==="new"?randomSeed():mode==="custom"?Number($("simCustomSeed").value):20261207;
+ if(!Number.isInteger(seed)||seed<1||seed>2**32)throw Error("Starting seed must be an integer from 1 to 4294967296.");
  req.simOptions={saveAllValues:true,iterations,randomSeed:String(seed)};
  return {req,label,duration,iterations,seed};
 }
-// The same seed schedules matching iterations. Use the observed variance
-// of their differences, including covariance between the two runs.
-function pairedInterval(a,b,n,comparisons=1){
- if(a?.length!==n||b?.length!==n||n<2)return null;
- let mean=0,m2=0;
- for(let i=0;i<n;i++){
-  const diff=b[i]-a[i],delta=diff-mean;
-  if(!Number.isFinite(diff))return null;
-  mean+=delta/(i+1);
-  m2+=delta*(diff-mean);
- }
- const critical=[0,1.95996,2.2414,2.39398,2.49771,2.57583,2.63826,2.69011,2.73437,2.77292,2.80703,2.8376,2.86526,2.89051,2.91373,2.9352,2.95517,2.97382,2.99132,3.00779,3.02334];
- const half=critical[comparisons]*Math.sqrt(Math.max(0,m2)/(n*(n-1)));
- return {low:mean-half,high:mean+half};
-}
-const signed=n=>(n>0?"+":"")+n.toFixed(2);
-function verdict(ci){
- if(!ci)return "Uncertainty unavailable";
- if(ci.low===0&&ci.high===0)return "No observed difference";
- return ci.low>0?"Likely gain":ci.high<0?"Likely loss":"Too close to call";
-}
+function randomSeed(){return 1+crypto.getRandomValues(new Uint32Array(1))[0];}
+const signed=n=>Math.abs(n)<.005?"0.00":(n>0?"+":"")+n.toFixed(2);
 function present(rows,setup,s,pool,sig,excluded){
- const first=rows[0].metrics;
- for(const r of rows){
-   r.delta=r.metrics.avg-first.avg;
-   r.ci=pairedInterval(first.values,r.metrics.values,setup.iterations,rows.length-1);
- }
- if(pool)rows.sort((a,b)=>b.metrics.avg-a.metrics.avg);
- const top=pool?rows[0]:rows[1],delta=top.delta;
- const uncertain=!top.ci||(top.ci.low<=0&&top.ci.high>=0);
- const color=uncertain||!delta?"var(--text)":delta>0?"var(--green)":"var(--red)";
- $("simBetaEquipped").textContent=fmt(first.avg);
- $("simBetaCandidate").previousElementSibling.textContent=pool?"Highest mean DPS":"Simulated Candidate DPS";
- $("simBetaCandidate").textContent=fmt(top.metrics.avg);
- $("simBetaGain").textContent=signed(100*delta/first.avg)+"%";
- $("simBetaDelta").textContent=signed(delta)+" DPS";
- $("simBetaGain").style.color=$("simBetaDelta").style.color=color;
- const adjusted=rows.length>2?"adjusted for "+(rows.length-1)+" comparisons":"paired";
- $("simBetaSpread").textContent=(pool&&top.metrics===first?"Equipped has the highest observed mean. See alternatives below.":verdict(top.ci)+(top.ci?" · Approx. 95% interval "+intervalText(top.ci)+" DPS vs Equipped.":""))+
-   " Sampling noise only ("+adjusted+").";
+ const {ranked,comparisons,interval,close}=rankSets(rows,setup.iterations);
+ const equipped=rows[0],leader=ranked[0];
+ const rank=row=>"#"+(ranked.indexOf(row)+1);
+ const name=row=>pool?rank(row)+(row===equipped?" Equipped":""):row===equipped?"Equipped":"Candidate";
+ const reference=$("simReference"),inspect=$("simInspect"),ranking=$("simRanking");
  $("simBetaResultLabel").textContent=[s.name,setup.label,fmt(setup.iterations)+" fights/set",setup.duration+" s","seed "+setup.seed].join(" · ");
- showAudit(first,top.metrics,pool?"Top set":"Candidate");
- const ranking=$("simRanking");ranking.replaceChildren();
- if(pool){
-   const table=document.createElement("table");
-   const head=table.createTHead().insertRow();
-   for(const name of ["Changes","DPS","Δ DPS","95% interval vs equipped","Result",""])head.append(element("th",name));
-   const body=table.createTBody();
-   for(const row of rows){
-     const tr=body.insertRow(),base=row.metrics===first;
-     for(const value of [row.label,fmt(row.metrics.avg),signed(row.delta),base?"—":intervalText(row.ci),base?"Baseline":verdict(row.ci)])tr.insertCell().textContent=value;
-     const button=element("button","Apply","compact");
-     button.onclick=()=>{if(signature(getSnapshot())===sig)window.gearLabApplySet(row.gear);};
-     tr.insertCell().append(button);
+ $("simPair").hidden=!pool;
+ $("simLeader").hidden=!pool;
+ $("simRecheckBox").hidden=!pool;
+ $("simRecheckFights").value=String(Math.max(1000,setup.iterations));
+ $("simRecheck").onclick=null;
+ reference.onchange=inspect.onchange=null;
+ ranking.replaceChildren();
+ let base=equipped,selected=pool?ranked.find(row=>row!==base):rows[1];
+ function compare(){
+   status("Finished · "+rows.length+" sets compared"+(excluded.length?" · "+excluded.length+" incompatible sets excluded":"")+".");
+   $("simRecheckResult").replaceChildren();
+   const a=base.metrics,b=selected.metrics,ci=interval(base,selected);
+   const color=ci.low>0?"var(--green)":ci.high<0?"var(--red)":"var(--text)";
+   $("simBetaEquipped").previousElementSibling.textContent=name(base)+" DPS";
+   $("simBetaCandidate").previousElementSibling.textContent=name(selected)+" DPS";
+   $("simBetaEquipped").textContent=fmt(a.avg);
+   $("simBetaCandidate").textContent=fmt(b.avg);
+   $("simBetaGain").textContent=signed(100*ci.mean/a.avg)+"%";
+   $("simBetaDelta").textContent=signed(ci.mean)+" DPS";
+   $("simBetaGain").style.color=$("simBetaDelta").style.color=color;
+   $("simBetaSpread").textContent=verdict(ci)+" · "+name(selected)+" vs "+name(base)+
+     " · Approx. 95% interval "+intervalText(ci)+" DPS. Sampling noise only"+
+     (comparisons>1?" (adjusted for all "+comparisons+" pairs).":".");
+   showAudit(a,b,name(base),name(selected));
+   if(pool){
+     reference.value=ranked.indexOf(base);
+     inspect.value=ranked.indexOf(selected);
+     showRanking();
    }
-   ranking.append(table);
+ }
+
+ function showRanking(){
+   const table=document.createElement("table");
+   table.setAttribute("aria-label","Top Gear ranked by average DPS");
+   const head=table.createTHead().insertRow();
+   for(const title of ["Rank","Changes from equipped","Mean DPS","Δ DPS vs "+name(base)+" · 95% interval","Result","Actions"])
+     head.append(element("th",title));
+   const body=table.createTBody();
+   const extent=Math.max(1,...ranked.filter(r=>r!==base).flatMap(r=>{
+     const ci=interval(base,r);
+     return [Math.abs(ci.low),Math.abs(ci.high)];
+   }));
+   for(const row of ranked){
+     const tr=body.insertRow(),ci=interval(base,row);
+     if(row===selected)tr.className="simSelected";
+     tr.insertCell().textContent=rank(row);
+     const changes=tr.insertCell();
+     changes.append(element("div",row.label));
+     if(row===leader)changes.append(element("span","Highest mean","blue"));
+     else if(close.includes(row))changes.append(element("span","Too close to #1","gold"));
+     const issues=gearChecks(row.metrics);
+     if(issues.length)changes.append(element("small",issues.join(" "),"gold"));
+     tr.insertCell().textContent=fmt(row.metrics.avg);
+     const diff=tr.insertCell();
+     if(ci){
+       diff.append(element("strong",signed(ci.mean))," ",element("span",intervalText(ci),"muted"));
+       diff.append(intervalPlot(ci,extent));
+     }else diff.textContent="—";
+     tr.insertCell().textContent=ci?verdict(ci):"Reference";
+     const actions=tr.insertCell();
+     if(ci){
+       const review=element("button",row===selected?"Inspecting":"Inspect","compact");
+       review.disabled=row===selected;
+       review.setAttribute("aria-label","Inspect set "+rank(row));
+       review.onclick=()=>{
+         selected=row;compare();
+         inspect.focus({preventScroll:true});
+         $("simPair").scrollIntoView({block:"nearest"});
+       };
+       actions.append(review);
+     }
+     const apply=element("button","Apply","compact");
+     apply.setAttribute("aria-label","Apply set "+rank(row)+" to Candidate");
+     apply.onclick=()=>{
+       if(signature(getSnapshot(true))===sig)window.gearLabApplySet(row.gear);
+     };
+     actions.append(apply);
+   }
+   ranking.replaceChildren(table);
    if(excluded.length){
      const box=element("details");
-     box.append(element("summary",excluded.length+" incompatible combinations excluded"));
+     box.append(element("summary",excluded.length+" incompatible sets excluded"));
      for(const msg of excluded)box.append(element("p",msg));
      ranking.append(box);
    }
  }
+
+ if(pool){
+   $("simLeader").textContent=name(leader)+" has the highest mean at "+fmt(leader.metrics.avg)+" DPS. "+
+     (close.length?close.length+(close.length===1?" other set is":" other sets are")+" too close to call. Try more fights with a new sample.":
+       "Its 95% intervals show a gain over each other tested set.");
+   for(const select of [reference,inspect]){
+     select.replaceChildren();
+     ranked.forEach((row,i)=>select.add(new Option(rank(row)+" · "+row.label,String(i))));
+   }
+   $("simRecheck").onclick=()=>{
+     const iterations=Number($("simRecheckFights").value);
+     if(![1000,3000,6000,10000].includes(iterations))return;
+     // Keep the new confirmation sample disjoint from the ranking sample.
+     let seed;
+     do{seed=randomSeed();}while(seed<setup.seed+setup.iterations&&seed+iterations>setup.seed);
+     const pair=[base,selected].map(row=>({equipment:row.equipment,label:name(row)}));
+     $("simRecheckResult").replaceChildren();
+     run(false,{sig,pair,setup:{...setup,iterations,seed}});
+   };
+   reference.onchange=()=>{
+     const next=ranked[Number(reference.value)];
+     if(next===selected)selected=base;
+     base=next;compare();
+   };
+   inspect.onchange=()=>{
+     const next=ranked[Number(inspect.value)];
+     if(next===base)base=selected;
+     selected=next;compare();
+   };
+ }
+ compare();
  lastSignature=sig;$("simBetaResults").hidden=false;
- status("Finished · "+rows.length+" sets compared"+(excluded.length?" · "+excluded.length+" incompatible sets excluded":"")+".");
+}
+
+function intervalPlot(ci,extent){
+ const plot=element("div",null,"intervalPlot");
+ plot.setAttribute("aria-hidden","true");
+ const line=element("span"),dot=element("i");
+ plot.style.color=ci.low>0?"var(--green)":ci.high<0?"var(--red)":"var(--gold)";
+ line.style.left=50+50*ci.low/extent+"%";
+ line.style.width=50*(ci.high-ci.low)/extent+"%";
+ dot.style.left=50+50*ci.mean/extent+"%";
+ plot.append(line,dot);
+ return plot;
+}
+function gearChecks(m){
+ return m.notes.filter(v=>v.includes("inactive")||v.includes("Requires")||v.includes("empty")||v.includes("No enchants"));
 }
 function intervalText(ci){return ci?"["+signed(ci.low)+", "+signed(ci.high)+"]":"—";}
 function element(tag,text,cls){
@@ -268,26 +359,27 @@ function element(tag,text,cls){
  if(cls)el.className=cls;
  return el;
 }
-function showAudit(a,b,label){
+function showAudit(a,b,base,label){
  const panel=$("simAudit");
  panel.replaceChildren();
  if(a.gemCount>b.gemCount||a.enchantCount>b.enchantCount)
    panel.append(element("p",label+" has fewer gems or enchants. Verify the replacement before interpreting its DPS.","simWarning"));
- for(const [name,m] of [["Equipped",a],[label,b]]){
-   const notes=m.notes.filter(v=>v.includes("inactive")||v.includes("Requires"));
+ for(const [name,m] of [[base,a],[label,b]]){
+   const notes=gearChecks(m);
    if(notes.length)panel.append(element("p",name+" · "+notes.join(" "),"simWarning"));
  }
  if(!a.gemCount&&!b.gemCount)panel.append(element("p","No gem IDs reported. Simulation uses empty sockets.","simWarning"));
  const details=element("details");
  details.append(element("summary","Combat stats, set bonuses and gear checks"));
  const table=element("table"),head=table.createTHead().insertRow();
- for(const h of ["Engine values","Equipped",label,"Δ"])head.append(element("th",h));
+ for(const h of ["Engine values",base,label,"Δ"])head.append(element("th",h));
  const body=table.createTBody();
  function add(name,v,w){
    if(!Number.isFinite(v)||!Number.isFinite(w))return;
    const tr=body.insertRow();
    for(const x of [name,fmt(v),fmt(w),Math.abs(w-v)<.005?"—":signed(w-v)])tr.insertCell().textContent=x;
  }
+ add("Fight DPS standard deviation",a.stdev,b.stdev);
  add("Gems",a.gemCount,b.gemCount);
  add("Enchants",a.enchantCount,b.enchantCount);
  if(a.petDps||b.petDps)add("Pet DPS (included)",a.petDps,b.petDps);
@@ -304,7 +396,7 @@ function showAudit(a,b,label){
   if(v||w)add(name,v,w);
  }
  details.append(table,element("p","Character stats include selected buffs and talents before temporary combat effects.","hint"));
- for(const [name,m] of [["Equipped",a],[label,b]]){
+ for(const [name,m] of [[base,a],[label,b]]){
    details.append(element("strong",name),element("p",(m.sets||[]).join(" · ")||"No active set bonus"),element("p",m.notes.join(" "),"hint"));
  }
  const warnings=new Set([...(a.rotationWarnings||[]),...(b.rotationWarnings||[])]);
@@ -319,7 +411,7 @@ function showAudit(a,b,label){
  const sources=element("details"),damageTable=element("table"),damageHead=damageTable.createTHead().insertRow();
  sources.append(element("summary","DPS by ability and pet"));
  const names=new Set([...Object.keys(a.sources),...Object.keys(b.sources)]);
- for(const h of ["Source","Equipped",label,"Δ DPS"])damageHead.append(element("th",h));
+ for(const h of ["Source",base,label,"Δ DPS"])damageHead.append(element("th",h));
  const damageBody=damageTable.createTBody();
  const order=name=>(a.sources[name]||0)+(b.sources[name]||0);
  for(const name of [...names].sort((x,y)=>order(y)-order(x))){
@@ -329,36 +421,40 @@ function showAudit(a,b,label){
  sources.append(damageTable,element("p","Averages per second across all fights. Pet damage is included in total DPS.","hint"));
  panel.append(sources);
 }
+function presentRecheck(rows,setup){
+ const [a,b]=rows;
+ const ci=rankSets(rows,setup.iterations).interval(a,b);
+ $("simRecheckResult").replaceChildren(
+   element("strong",verdict(ci)+" · "+signed(ci.mean)+" DPS"),
+   document.createTextNode(" · Approx. 95% interval "+intervalText(ci)+" DPS"),
+   element("div",a.label+" "+fmt(a.metrics.avg)+" DPS → "+b.label+" "+fmt(b.metrics.avg)+
+     " DPS · "+fmt(setup.iterations)+" fresh fights/set · seed "+setup.seed,"hint")
+ );
+ status("Pair recheck finished. The ranking still uses the original fights.");
+}
 // Run sequential batches with disjoint seed ranges. A subsequent comparison
 // can reuse exact matching batches, including the equipped baseline.
-function aggregate(parts){
- const m={...parts[0]};
- m.values=parts.flatMap(p=>p.values);
- m.avg=m.values.reduce((n,x)=>n+x,0)/m.values.length;
- for(const key of ["petDps","dtps","oom","misses","dodges","parries"])
-   m[key]=parts.reduce((sum,p)=>sum+(p[key]||0)*p.values.length,0)/m.values.length;
- m.sources=Object.create(null);
- for(const part of parts)for(const [name,value] of Object.entries(part.sources)){
-   m.sources[name]=(m.sources[name]||0)+value*part.values.length/m.values.length;
- }
- return m;
-}
-async function run(pool){
+async function run(pool,recheck=null){
  syncCharacter();if(busy)return;
- $("simBetaResults").hidden=true;lastSignature=null;busy=true;
+ if(recheck&&lastSignature!==recheck.sig)return;
+ if(!recheck){$("simBetaResults").hidden=true;lastSignature=null;}
+ busy=true;
  $("simProgress").value=0;
  const generation=++serial;
  clearTimeout(timeout);
  syncControls();
  try{
-   const s=getSnapshot(),sig=signature(s);inFlight=sig;
-   const rows=pool?window.gearLabPool():[{equipment:s.equipped},{equipment:s.candidate}];
-   if(rows.length<2||JSON.stringify(rows[0].equipment)!==JSON.stringify(s.equipped))
-     throw Error("Check equipped gear and choose at least one valid alternative.");
-   status("Preparing "+rows.length+" gear sets…");
-   const setup=await requestFor(s);if(serial!==generation)return;
-   if(!window.Worker||!window.WebAssembly||!window.isSecureContext)throw Error("A secure browser with WebAssembly and Web Workers is required.");
+   const s=getSnapshot(pool||recheck),sig=signature(s);inFlight=sig;
+   if(recheck&&recheck.sig!==sig)throw Error("Gear or settings changed. Run again.");
+   status("Preparing simulation profile…");
+   const setup=recheck?recheck.setup:await requestFor(s);if(serial!==generation)return;
    const valid=[],excluded=[];
+   const canDual=GearRules.hasTitansGrip(setup.req.raid.parties[0].players[0]);
+   const rows=recheck?recheck.pair:pool?window.gearLabPool(excluded,canDual):[{equipment:s.equipped},{equipment:s.candidate}];
+   if(rows.length<2||(!recheck&&JSON.stringify(rows[0].equipment)!==JSON.stringify(s.equipped)))
+     throw Error(excluded[0]||"Check equipped gear and choose at least one valid alternative.");
+   status("Preparing "+rows.length+" gear sets…");
+   if(!window.Worker||!window.WebAssembly||!window.isSecureContext)throw Error("A secure browser with WebAssembly and Web Workers is required.");
    let index=0,offset=0,parts=[],pendingId=null,pendingKey=null;
    const chunk=Math.min(500,Math.max(100,Math.floor(90000/setup.duration)));
    const total=setup.iterations*rows.length;
@@ -393,8 +489,9 @@ async function run(pool){
        }
      }
      if(valid.length<2)throw Error(excluded[0]||"No compatible alternatives.");
-     if(signature(getSnapshot())!==sig)throw Error("Gear or settings changed. Run again.");
-     present(valid,setup,s,pool,sig,excluded);
+     if(signature(getSnapshot(true))!==sig)throw Error("Gear or settings changed. Run again.");
+     if(recheck)presentRecheck(valid,setup);
+     else present(valid,setup,s,pool,sig,excluded);
      busy=false;inFlight=null;syncControls();
      clearTimeout(timeout);
      worker.onmessage=null;worker.onerror=terminate;
@@ -432,4 +529,5 @@ async function run(pool){
 $("simBetaRun").addEventListener("click",()=>run(false));
 $("simPool").addEventListener("click",()=>run(true));
 $("simBetaCancel").addEventListener("click",()=>{stop();status("Simulation cancelled.");});
+$("simCancelRecheck").addEventListener("click",()=>$("simBetaCancel").click());
 })();
