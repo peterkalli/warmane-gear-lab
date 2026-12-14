@@ -565,13 +565,15 @@
    See licenses/GO-LICENSE.txt and licenses/WOWSIMS-LICENSE.txt. */
 const ENGINE_URL='https://raw.githubusercontent.com/Poli93/poli93.github.io/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk/lib.wasm';
 const ENGINE_SHA='593dc977634b7eef5112cabf462e8f07f4110de5';
-const BUILD="simdb-3";
+const BUILD="simdb-5";
+if(!globalThis.GearRules)importScripts("./sim-rules.js?v="+BUILD);
+const rules=globalThis.GearRules;
 let ready=false;
-const fail=e=>postMessage({kind:'error',message:String(e?.message||e)});
+const fail=e=>postMessage({kind:'error',invalidGear:!!e?.invalidGear,message:String(e?.message||e)});
 globalThis.wasmready=()=>{if(typeof globalThis.raidSimJson!=='function'){fail('This engine does not expose raidSimJson');return;}ready=true;postMessage({kind:'ready',build:BUILD});};
 async function boot(){
   postMessage({kind:'status',message:'Downloading pinned Poli93 engine (about 23 MB)…'});
-  const response=await fetch(ENGINE_URL,{credentials:'omit'});
+  const response=await fetch(ENGINE_URL,{credentials:'omit',cache:'force-cache'});
   if(!response.ok)throw Error('Simulator download HTTP '+response.status);
   const bytes=new Uint8Array(await response.arrayBuffer());
   const header=new TextEncoder().encode('blob '+bytes.length+'\0');
@@ -593,7 +595,7 @@ const DB_HASHES={'db.json':'8a0d2f314e34ca49dbba0056725886ccdeefda21','leftover_
 const dbPromises=new Map();
 function indexSimDatabase(db){
   const index=(rows,key)=>{if(!Array.isArray(rows))throw Error('Invalid simulator database: '+key);const m=new Map();for(const row of rows){const id=Number(row[key]);if(Number.isSafeInteger(id)&&id>0&&!m.has(id))m.set(id,row);}return m;};
-  return {items:index(db.items,'id'),gems:index(db.gems,'id'),enchants:index(db.enchants,'effectId')};
+  return {items:index(db.items,'id'),gems:index(db.gems,'id'),enchants:index(db.enchants,'effectId'),enchantRows:db.enchants,spells:index(db.spellIcons||[],"id")};
 }
 function buildSimDatabase(equipment,indexes){
   const sets={items:new Set(),gems:new Set(),enchants:new Set()};
@@ -608,7 +610,7 @@ function buildSimDatabase(equipment,indexes){
 async function loadSimDatabase(name){
   if(!dbPromises.has(name))dbPromises.set(name,(async()=>{
     postMessage({kind:'status',message:'Loading simulator '+name+'…'});
-    const response=await fetch(DB_ROOT+name,{credentials:'omit'});
+    const response=await fetch(DB_ROOT+name,{credentials:'omit',cache:'force-cache'});
     if(!response.ok)throw Error('Simulator database download HTTP '+response.status+' ('+name+')');
     const bytes=new Uint8Array(await response.arrayBuffer());
     const header=new TextEncoder().encode('blob '+bytes.length+'\0');
@@ -620,30 +622,189 @@ async function loadSimDatabase(name){
   })());
   return dbPromises.get(name);
 }
-async function attachSimDatabase(request){
-  const player=request?.raid?.parties?.[0]?.players?.[0];
-  if(!player)throw Error('Missing simulation player.');
-  const main=await loadSimDatabase('db.json');
-  let resolved=buildSimDatabase(player.equipment,[main]);
-  if(resolved.missing.length){
-    const leftovers=await loadSimDatabase('leftover_db.json');
-    resolved=buildSimDatabase(player.equipment,[main,leftovers]);
+function validateEquipment(player,indexes){
+  const lookup=(kind,id)=>indexes.map(db=>db[kind].get(id)).find(Boolean);
+  const items=player.equipment.items,seen=new Set(),gems=new Set(),prof=new Set();
+  const colors={2:0,3:0,4:0},metas=[],notes=new Set();
+  const trees=player.talentsString?.split('-')||[];
+  const titansGrip=player.class===9&&trees[1]?.[26]==='1';
+  const dualShaman=player.class===7&&trees[1]?.[19]==='1';
+  const trained=[player.profession1,player.profession2].filter(Boolean);
+  if(!rules.eligibleRaces[player.class]?.includes(player.race))throw Error('Invalid WotLK class/race combination. Check your character import.');
+  if(items.length>17)throw Error('Expected at most 17 combat equipment slots.');
+  const defs=items.map(x=>lookup('items',x?.id));
+  const mh=defs[14],oh=defs[15],range=defs[16];
+  if(oh&&!mh)throw Error('Select a main hand before equipping an off hand.');
+  if(oh&&(mh.handType===4||oh.handType===4)){
+    if(!titansGrip||[mh,oh].some(x=>x.handType===4&&![1,4,9].includes(x.weaponType)))
+      throw Error("Incompatible two-hand combination. Titan’s Grip requires axes, maces or swords for two-handed slots.");
   }
-  if(resolved.missing.length)throw Error('Combat simulation cannot run: missing upstream definitions for '+resolved.missing.join(', ')+'. No gear was removed. Use an item supported by this engine.');
-  player.database=resolved.database;
-  postMessage({kind:'status',message:'Verified '+resolved.database.items.length+' items, '+resolved.database.gems.length+' gems and '+resolved.database.enchants.length+' enchants for '+BUILD+'.'});
+  if(player.hunter&&![1,2,3].includes(range?.rangedWeaponType))throw Error('Hunter requires a bow, crossbow or gun.');
+  if(player.rogue&&trees[0]?.[23]==='1'&&(mh?.weaponType!==2||oh?.weaponType!==2))
+    throw Error('Mutilate requires daggers in both hands.');
+  if((player.protectionWarrior||player.protectionPaladin)&&oh?.weaponType!==7)
+    throw Error('The Protection rotation requires an off-hand shield.');
+  if((player.warrior||player.rogue||player.deathknight||player.tankDeathknight||player.retributionPaladin||player.enhancementShaman)&&!mh?.weaponSpeed)
+    throw Error('Missing a main-hand weapon for this rotation.');
+  const rogue=player.rogue?.options;
+  if(rogue&&!rogue.applyPoisonsManually&&mh?.weaponSpeed&&oh?.weaponSpeed){
+    const fastMain=mh.weaponSpeed<=oh.weaponSpeed;
+    rogue.mhImbue=fastMain?2:1;
+    rogue.ohImbue=fastMain?1:2;
+    notes.add('Deadly Poison on '+(fastMain?'main hand':'off hand')+', Instant on the other.');
+  }
+  let eyes=0,empty=0,gemCount=0,enchantCount=0;
+  const enchants=indexes.flatMap(x=>x.enchantRows);
+  for(const [slot,item] of items.entries()){
+    if(!item?.id)continue;
+    const def=defs[slot];
+    if(def.type!==rules.slotTypes[slot]||slot===14&&def.handType===3||slot===15&&def.handType===1)
+      throw Error(def.name+' does not fit equipment slot '+(slot+1));
+    const issue=rules.equipmentIssue(def,player.class,slot,dualShaman);
+    if(issue)throw Error(def.name+' — '+issue+'.');
+    if(def.unique&&seen.has(item.id))throw Error(def.name+' is unique-equipped.');
+    seen.add(item.id);
+    if(item.enchant){
+      const enchant=rules.findEnchant(enchants,item.enchant,def,player.class);
+      if(!enchant)throw Error('Invalid enchant #'+item.enchant+' for '+def.name+'.');
+      item.enchant=enchant.effectId;
+      if(enchant.requiredProfession)prof.add(enchant.requiredProfession);
+      enchantCount++;
+    }
+    const natural=def.gemSockets||[];
+    empty+=natural.filter((_,i)=>!item.gems?.[i]).length;
+    for(const [i,id] of (item.gems||[]).entries()){
+      if(!id)continue;
+      const gem=lookup('gems',id);
+      if(gem.unique&&gems.has(id))throw Error(gem.name+' is unique-equipped.');
+      gems.add(id);
+      const extra=[5,6,7].includes(slot);
+      if(i>=natural.length+Number(extra)||(natural[i]===1)!==(gem.color===1))
+        throw Error(gem.name+' does not fit '+def.name+'. Check socket positions.');
+      if(i>=natural.length&&slot!==7)prof.add(2);
+      if(gem.requiredProfession)prof.add(gem.requiredProfession);
+      if(gem.requiredProfession===7&&++eyes>3)throw Error("At most three Dragon’s Eye gems can be equipped.");
+      if(gem.color===1)metas.push({item,i,gem});
+      else rules.addColor(colors,gem.color);
+      gemCount++;
+    }
+  }
+  if(prof.size>2)throw Error('This gear needs more than two primary professions.');
+  for(const need of prof){
+    if(trained.includes(need))continue;
+    const name=Object.keys(rules.professions).find(k=>rules.professions[k]===need);
+    if(trained.length===2)throw Error('Gear requires '+name+'. Check the character professions.');
+    notes.add('Requires '+name+' (profession missing from import). Check your setup.');
+  }
+  // The upstream Go engine counts every gem supplied. Mirror the upstream UI:
+  // deactivate the meta on this request only; never change the saved character.
+  for(const {item,i,gem} of metas){
+    const active=rules.metaActive(gem.id,colors);
+    if(active===null)throw Error('Unknown meta requirement for '+gem.name+'.');
+    if(!active)item.gems[i]=0;
+    notes.add(gem.name+(active?' active.':' inactive — bonus excluded.'));
+  }
+  if(empty)notes.add(empty+' empty or unreported natural sockets.');
+  if(!enchantCount)notes.add('No enchants reported.');
+  return {notes:[...notes],gemCount,enchantCount};
 }
 
-self.onmessage=async e=>{if(e.data?.kind!=='run')return;if(!ready){fail('Engine not ready');return;}try{
-  await attachSimDatabase(e.data.request);
-  postMessage({kind:'status',message:'Simulating '+(e.data.id==='a'?'Equipped':'Candidate')+' gear · '+e.data.request.simOptions.iterations+' iterations…'});
-  const result=globalThis.raidSimJson(JSON.stringify(e.data.request));
-  if(typeof result!=='string')throw Error('Simulator rejected request JSON');
-  const parsed=JSON.parse(result);
-  if(parsed.errorResult||parsed.error_result){const message=String(parsed.errorResult||parsed.error_result);console.error(message);throw Error('Engine '+BUILD+' (database: '+e.data.request.raid.parties[0].players[0].database.items.length+' items): '+message.split(/\nStack Trace:/i)[0].trim());}
-  const metrics=(parsed.raidMetrics||parsed.raid_metrics);
-  const unit=metrics?.parties?.[0]?.players?.[0]?.dps;
-  if(!unit||!Number.isFinite(unit.avg)||unit.avg<=0)throw Error('No positive player DPS returned; check rotation and encounter');
-  postMessage({kind:'result',id:e.data.id,metrics:{avg:unit.avg,stdev:unit.stdev,min:unit.min,max:unit.max}});
-}catch(error){fail(error);}};
+async function attachSimDatabase(request){
+  const player=request?.raid?.parties?.[0]?.players?.[0];
+  if(!player||!Array.isArray(player.equipment?.items))throw Error('Missing simulation equipment.');
+  const indexes=[await loadSimDatabase('db.json')];
+  // Resolve aliases after slot lookup. One effect ID can appear on several
+  // slots, and a scroll item ID may also be another enchant's spell ID.
+  const needMore=player.equipment.items.some(item=>{
+    if(!item?.id)return false;
+    const def=indexes[0].items.get(item.id);
+    return !def||item.gems?.some(id=>id&&!indexes[0].gems.has(id))||
+      (item.enchant&&!rules.findEnchant(indexes[0].enchantRows,item.enchant,def,player.class));
+  });
+  if(needMore)indexes.push(await loadSimDatabase('leftover_db.json'));
+  for(const item of player.equipment.items){
+    if(!item?.id)continue;
+    if(!indexes.some(db=>db.items.has(item.id)))throw Error('Unknown item #'+item.id+'. No gear was removed.');
+    for(const id of item.gems||[])if(id&&!indexes.some(db=>db.gems.has(id)))throw Error('Unknown gem #'+id+' on item #'+item.id+'.');
+  }
+  let audit;
+  try{audit=validateEquipment(player,indexes);}catch(error){error.invalidGear=true;throw error;}
+  const resolved=buildSimDatabase(player.equipment,indexes);
+  if(resolved.missing.length)throw Error('Missing definitions for '+resolved.missing.join(', ')+'.');
+  player.database=resolved.database;
+  postMessage({kind:'status',message:'Verified '+resolved.database.items.length+' items, '+audit.gemCount+' gems and '+audit.enchantCount+' enchants.'});
+  return audit;
+}
+
+// ComputeStats shares the actual gear database, buffs and talents used for DPS.
+// Upstream prints the entire request to stdout. Keep that diagnostic local.
+function characterStats(request){
+  if(typeof globalThis.computeStatsJson!=='function')return {};
+  const {raid,encounter}=request;
+  const fs=globalThis.fs,write=fs?.writeSync;
+  let result;
+  try{
+    if(write)fs.writeSync=(_,buf)=>buf.length;
+    result=JSON.parse(globalThis.computeStatsJson(JSON.stringify({raid,encounter})));
+  }finally{if(write)fs.writeSync=write;}
+  const stats=result?.raidStats?.parties?.[0]?.players?.[0];
+  if(!stats)return {};
+  const warnings=[...(stats.rotationStats?.prepullActions||[]),...(stats.rotationStats?.priorityList||[])]
+    .flatMap(row=>row.warnings||[]);
+  return {finalStats:stats.finalStats?.stats,sets:stats.sets,rotationWarnings:[...new Set(warnings)]};
+}
+// Combine ranks/tags of one spell. Only enemy targets contribute to DPS.
+// Pets have separate metrics; their damage is already included in owner DPS.
+function damageSources(player,request,db){
+  const n=request.simOptions.iterations,seconds=n*request.encounter.duration;
+  const bySource=new Map();
+  const other={OtherActionAttack:"Melee swings",OtherActionShoot:"Auto Shot / wand"};
+  const events={misses:0,dodges:0,parries:0};
+  for(const action of player.actions||[]){
+    const id=action.id||{};
+    const name=id.spellId?(db.spells.get(id.spellId)?.name||"Spell #"+id.spellId):
+      id.itemId?(db.items.get(id.itemId)?.name||"Item #"+id.itemId):other[id.otherId]||"Other damage";
+    for(const t of action.targets||[]){
+      if(t.unitIndex>=request.encounter.targets.length)continue;
+      for(const field of Object.keys(events))events[field]+=(t[field]||0)/n;
+      if(t.damage>0)bySource.set(name,(bySource.get(name)||0)+t.damage/seconds);
+    }
+  }
+  for(const pet of player.pets||[]){
+    if(pet.dps?.avg>0){
+      const name="Pet · "+(pet.name||"guardian");
+      bySource.set(name,(bySource.get(name)||0)+pet.dps.avg);
+    }
+  }
+  return {...events,sources:Object.fromEntries(bySource)};
+}
+self.onmessage=async e=>{
+  if(e.data?.kind!=='run')return;
+  if(!ready){fail('Engine not ready');return;}
+  try{
+    const {id,request}=e.data;
+    const audit=await attachSimDatabase(request);
+    const stats=characterStats(request);
+    postMessage({kind:'status',message:'Simulating '+request.simOptions.iterations+' fights…'});
+    const result=globalThis.raidSimJson(JSON.stringify(request));
+    if(typeof result!=='string')throw Error('Simulator rejected request JSON');
+    const parsed=JSON.parse(result);
+    if(parsed.errorResult||parsed.error_result){
+      const message=String(parsed.errorResult||parsed.error_result);
+      throw Error('Engine '+BUILD+' · '+message.split(/\nStack Trace:/i)[0].trim());
+    }
+    const player=(parsed.raidMetrics||parsed.raid_metrics)?.parties?.[0]?.players?.[0];
+    const unit=player?.dps;
+    if(!unit||!Number.isFinite(unit.avg)||unit.avg<=0)throw Error('No positive player DPS returned. Check rotation and encounter.');
+    const values=unit.allValues??unit.all_values;
+    if(request.simOptions.saveAllValues&&values?.length!==request.simOptions.iterations)
+      throw Error('Incomplete fight results. Comparison stopped.');
+    // Owner DPS already includes pets. Expose their contribution separately.
+    const petDps=(player.pets||[]).reduce((sum,pet)=>sum+(pet.dps?.avg||0),0);
+    const breakdown=damageSources(player,request,await loadSimDatabase('db.json'));
+    const spells=(player.actions||[]).filter(a=>a.id?.spellId&&a.targets.some(t=>t.casts>0)).map(a=>a.id.spellId);
+    postMessage({kind:'result',id,metrics:{...stats,...audit,...breakdown,values,avg:unit.avg,stdev:unit.stdev,
+      petDps,spells,dtps:player.dtps?.avg,oom:player.secondsOomAvg}});
+  }catch(error){fail(error);}
+};
 boot().catch(fail);
