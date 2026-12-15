@@ -6,6 +6,7 @@ on:
       - 'sim-*.js'
       - 'sim-presets.json'
       - 'sw.js'
+      - 'server.mjs'
       - 'tests/**'
       - '.github/workflows/sim-smoke.yml'
   workflow_dispatch:

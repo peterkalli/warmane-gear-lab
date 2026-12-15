@@ -17,7 +17,7 @@ if(!isMainThread){
   parentPort.on('message',data=>globalThis.onmessage?.({data}));
   runInThisContext(await readFile(new URL('../sim-worker.js',import.meta.url),'utf8'),{filename:'sim-worker.js'});
 }else{
-  await Promise.all([import('./rules.mjs'),import('./comparison.mjs'),import('./weapon-stats.mjs')]);
+  await Promise.all([import('./rules.mjs'),import('./comparison.mjs'),import('./weapon-stats.mjs'),import('./gems.mjs')]);
   const [data,sets]=await Promise.all([json('../sim-presets.json'),json('./loadouts.json')]);
   const iterations=Number(process.env.SIM_FIGHTS||10);
   assert.ok(Number.isInteger(iterations)&&iterations>=2,'SIM_FIGHTS must be an integer >= 2');
@@ -100,8 +100,18 @@ if(!isMainThread){
     console.log('PASS: three-way Hunter ranking distinguishes a gain over Equipped from a close lead');
   }
   try{
-    assert.equal((await waitFor('ready')).build,'simdb-6');
-    if(process.env.SIM_NECKS==='1'){
+    assert.equal((await waitFor('ready')).build,'simdb-7');
+    if(process.env.SIM_GEM_WEIGHTS){
+      const {measureGemWeights}=await import('./gem-weights.mjs');
+      const {makePlanner}=await import('./gem-plans.mjs');
+      const {totals}=await makePlanner();
+      const filter=new RegExp(process.env.SIM_GEM_WEIGHTS);
+      for(const [key,preset] of Object.entries(data.presets)){
+        if(preset.role==='tank'||!filter.test(key))continue;
+        const measured=await measureGemWeights(key,requestFor(key),simulate,totals);
+        console.log(JSON.stringify({profile:key,...measured}));
+      }
+    }else if(process.env.SIM_NECKS==='1'){
       // Keep race, character, socket contents, raid, target and seed fixed.
       for(const key of ['hunter:mm','hunter:sv','hunter:bm']){
         const req=requestFor(key);
@@ -116,10 +126,13 @@ if(!isMainThread){
           'delta',delta.toFixed(2),'95% interval',[low.toFixed(2),high.toFixed(2)]);
       }
     }else{
+      const {makePlanner,checkDemo,checkProfile}=await import('./gem-plans.mjs');
+      const planner=await makePlanner();
       const demo=requestFor('priest:shadow');
       demo.raid.parties[0].players[0].race=GearRules.races.human;
       demo.raid.parties[0].players[0].equipment={items:[50661,50182,51175,50468,51176,50032,51179,50997,51177,49893,53490,49990,50366,47041,51803,50423,50033].map(id=>({id}))};
       await simulate(demo);
+      await checkDemo(planner,demo,simulate);
       await checkTopGear();
       assert.deepEqual(Object.keys(data.presets).sort(),Object.keys(casts).sort());
       assert.equal(new Set(Object.values(data.presets).map(p=>p.player.class)).size,10);
@@ -128,6 +141,7 @@ if(!isMainThread){
         const points=preset.player.talentsString.replaceAll('-','').split('').reduce((n,c)=>n+Number(c),0);
         assert.equal(points,71,key);
         const high=await simulate(req);
+        await checkProfile(planner,key,req,simulate);
         assert.ok(high.spells.includes(casts[key]),key+' signature ability');
         assert.ok(high.sets.length>0,key+' set bonus');
         assert.ok(high.notes.some(s=>s.endsWith(' active.')),key+' active meta');

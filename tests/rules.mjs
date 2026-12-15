@@ -12,7 +12,7 @@ const [controller,worker,shell]=await Promise.all(['sim-beta.js','sim-worker.js'
 const build=controller.match(/const BUILD="([^"]+)"/)[1];
 assert.ok(worker.includes('const BUILD="'+build+'"'));
 assert.ok(html.includes('sw.js?v='+build));
-for(const name of ['sim-comparison.js','sim-beta.js','sim-rules.js','sim-worker.js','sim-presets.json']){
+for(const name of ['sim-comparison.js','sim-beta.js','sim-rules.js','sim-gems.js','sim-import.js','sim-worker.js','sim-presets.json']){
  const asset=name+'?v='+build;
  assert.ok(shell.includes(asset),'missing cached asset '+asset);
  if(!['sim-worker.js','sim-presets.json'].includes(name))assert.ok(html.includes(asset),'missing script '+asset);

@@ -1,10 +1,30 @@
 # Warmane Gear Lab
 
-A browser-based WotLK 3.3.5a equipment comparison tool for level 80 characters. Combat build **simdb-6** covers ten classes and 31 damage profiles.
+A browser-based WotLK 3.3.5a equipment comparison tool for level 80 characters. Combat build **simdb-7** covers ten classes and 31 damage profiles.
+
+## Import socketed gems
+
+Select **Load demo character → Recommended gems** to try the planner with a Priest wearing 17 items, 18 gems and 9 enchants.
+
+- **On GitHub Pages**, enter the name and realm, select **Open Armory page ↗** and save the character summary as HTML with Ctrl+S. Choose the saved HTML file under **Import character** or paste the page source. The importer reads the equipment links as text and skips scripts, the shirt and the tabard.
+- **For direct sync**, run `node server.mjs` with Node 22 or newer and open [the local app](http://127.0.0.1:3000/). Enter the name and realm and select **Sync Armory**. The optional server reads public Warmane summaries without account credentials. It listens on the loopback interface by default and needs no package installation.
+- **For a single item**, select **Change** and paste a Wrath item link or a URL containing its gems. For example, `item=50661&ench=3820&gems=3627:3531:0` contains enchant 3820, Insightful Earthsiege Diamond (41401) and Quick King's Amber (40128). Armory and in-game links use enchantment IDs for gems. The importer converts them to gem item IDs and preserves empty positions between gems.
+- **For JSON**, import a WoWSims character or Armory summary. Explicit gem and enchant fields take priority over a link. The Armory JSON API often omits enhancements. A bare item ID cannot identify a character's gems. Check the equipped count and any empty or unreported sockets before comparing DPS.
+
+## Plan and check gems
+
+1. Select **Recommended gems** or the **Gems** tab. The planner starts with Candidate, which initially matches Equipped. Confirm the specialization and professions under **Combat simulation**. Use **All sockets** to reconsider the whole set or **Empty sockets only** to keep every installed gem in place.
+2. Keep **Selected specialization** or select **My stat weights** to use your weights and caps from Settings. Review each proposed replacement, the quantities to buy, the active meta and the number of earned socket bonuses. Expand **Unchanged sockets** for the full list.
+3. Use **Check DPS before applying** to simulate the current Candidate and the proposed set under the same conditions. The result gives the mean DPS difference and its approximate 95% interval. A higher stat score can still lose DPS. Check for a clear gain before buying gems.
+4. **Apply gems to Candidate** leaves Equipped intact. **Undo gem changes** restores the previous Candidate until you change it again. The new Candidate is available to Top Gear and the equipment export.
+
+The planner searches across the set, weighing a matching socket bonus against stronger off-color gems. It checks meta activation, one Nightmare Tear and up to three Dragon's Eyes for Jewelcrafting (350 when skill is known). It uses extra sockets already reported on a belt, wrists or gloves. Record an empty belt buckle or Blacksmithing socket in the item's **Gems** editor. Wrist and glove sockets require Blacksmithing 400. Unknown gems and missing socket layouts need review before planning.
+
+The search considers 95 Wrath cuts and installed gems. It keeps a limited number of promising combinations, so it can miss the absolute best setup. The 27 DPS profiles use reference stat weights measured in ICC simulations and adjust rating caps for the selected build and buffs. Equivalence points (EP) are relative stat scores. The estimate uses separate measurements for crit below and above the reference gear's rating, and for hit near the dual-wield auto-attack cap. Tank and healer priorities are illustrative. Combat checks measure damage only.
 
 ## Compare gear
 
-1. Import an Armory character JSON or a single-player WoWSims export. Confirm your specialization, race, professions, gems and enchants. Armory summaries can omit enhancements. A complete simulator export with an explicit priority list supplies its own build, rotation and encounter in Auto.
+1. Import an Armory character page, character JSON or a single-player WoWSims export. Confirm your specialization, race, professions, gems and enchants. A complete simulator export with an explicit priority list supplies its own build, rotation and encounter in Auto.
 2. Select **Change** on an equipment slot and enter an item ID. **Copy compatible gems & enchants** fills empty positions on replacements, matches socket colors where possible and saves each new variant in Top Gear. It preserves existing choices and counts gems already present. **Undo copy** restores the candidate and removes only the variants added by that copy.
 3. Choose Solo, Raid or ICC. ICC adds Strength of Wrynn. Target type is independent of the raid setting. Select Undead for an undead encounter. Advanced options include consumables, professions, Bloodlust, Draenei party presence, reaction time and repeatable or new random samples.
 4. **Run combat comparison** compares Equipped and Candidate. Review the mean DPS, the interval for the difference, character stats, set bonuses, missed attacks and damage by ability and pet.
@@ -46,7 +66,11 @@ Auto uses the equipped character when selecting a profile. Comparisons keep the 
 
 ## Validation
 
+Run `node tests/gems.mjs` for offline import, server and planner checks. The full suite also verifies the built-in cuts against the pinned database, passes an HTML character file through the importer and simulates a proposed gem set for every combat profile.
+
 Run `node tests/sim-smoke.mjs` with Node 22 or newer. This runs offline checks and downloads verified assets for a demo Priest, a three-way Top Gear ranking and 31 real-engine comparisons using class-specific loadouts. Tests cover paired intervals, batch boundaries, buff toggles, signature casts, stat changes, set bonuses, tank damage taken, pet contributions, inactive metas, enchant aliases, invalid gear and agreement between the damage breakdown and totals. Use `SIM_FIGHTS=100 node tests/sim-smoke.mjs` for a longer pass. Set `SIM_FIXTURES` to a directory with the matching lib.wasm, db.json and leftover_db.json to use local copies. Hash verification remains enabled.
+
+To reproduce the gem weights for Marksmanship, run `SIM_GEM_WEIGHTS='^hunter:mm$' node tests/sim-smoke.mjs`. Set `SIM_GEM_WEIGHTS='.'` to print all DPS profiles. The reference runs vary one stat at a time on the test loadouts with 1,000 fights per point, seed 20261207, 120 seconds, ICC 30%, an undead target, Bloodlust and potions. The weights use 1 EP per point of attack power or spell power.
 
 ### Example Hunter comparison
 
@@ -62,6 +86,8 @@ With the same Marksmanship setup and just 100 fights per set, add the normal ver
 
 ## Deployment and sources
 
-Serve the repository root over HTTPS or localhost. GitHub Pages can serve the root of main. The offline shell and saved characters use browser storage. Initial combat use needs network access to the pinned engine and data. Armory sync and fallback tooltip lookups depend on cross-origin permissions. The portable HTML export supports the local estimate and library. Combat simulation requires the additional scripts and worker.
+Serve the repository root over HTTPS or localhost. GitHub Pages can serve the root of main. The offline shell and saved characters use browser storage. Initial combat use needs network access to the pinned engine and data. Direct Armory requests from static sites and fallback tooltip lookups depend on cross-origin permissions. The portable HTML export includes the importer, local estimate, gem planner and library. Combat simulation requires the additional scripts and worker.
+
+The 617 numeric enchantment-to-gem mappings in `sim-import.js` were cross-checked against the 3.3.5a SpellItemEnchantment records in [Kaev/AzerothcoreDBCToSQL](https://github.com/Kaev/AzerothcoreDBCToSQL/blob/ef28c4205b329e11cc1327e8d817dbfa967a6797/SpellItemEnchantment.sql) and [madmax765/dbcsql](https://github.com/madmax765/dbcsql/blob/5c84f97d40273d891d9ac8f7b6c9d9635e8ebe03/SpellitemEnchantmentDBC.sql). The simulator's database determines which gem IDs it can model.
 
 Adapted from [Poli93/wotlk](https://github.com/Poli93/wotlk/tree/563e4a08cb15729f1fdcbcf68e6d68224553bfef) and [the pinned engine and databases](https://github.com/Poli93/poli93.github.io/tree/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk). See [WoWSims license](licenses/WOWSIMS-LICENSE.txt) and [Go license](licenses/GO-LICENSE.txt). The profiles use upstream talent strings and priority lists with original Wrath glyph substitutions for Feral, Retribution and Warrior. Subtlety uses a custom Hemorrhage priority. The test loadouts record their upstream paths under ui/ and use equivalent Horde items where applicable. Beast Mastery shares the Survival fixture, Frost uses Frostfire gear, Smite uses Shadow gear and Combat CQC uses dagger gear.
