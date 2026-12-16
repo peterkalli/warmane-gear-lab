@@ -565,7 +565,7 @@
    See licenses/GO-LICENSE.txt and licenses/WOWSIMS-LICENSE.txt. */
 const ENGINE_URL='https://raw.githubusercontent.com/Poli93/poli93.github.io/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk/lib.wasm';
 const ENGINE_SHA='593dc977634b7eef5112cabf462e8f07f4110de5';
-const BUILD="simdb-7";
+const BUILD="simdb-8";
 if(!globalThis.GearRules)importScripts("./sim-rules.js?v="+BUILD);
 const rules=globalThis.GearRules;
 let ready=false;
@@ -645,7 +645,7 @@ function validateEquipment(player,indexes){
   if(player.hunter&&![1,2,3].includes(range?.rangedWeaponType))throw gearError('Hunter requires a bow, crossbow or gun.');
   if(player.rogue&&trees[0]?.[23]==='1'&&(mh?.weaponType!==2||oh?.weaponType!==2))
     throw gearError('Mutilate requires daggers in both hands.');
-  if((player.protectionWarrior||player.protectionPaladin)&&oh?.weaponType!==7)
+  if((player.protectionWarrior||player.protectionPaladin)&&!rules.isShield(oh))
     throw gearError('The Protection rotation requires an off-hand shield.');
   if((player.warrior||player.rogue||player.deathknight||player.tankDeathknight||player.retributionPaladin||player.enhancementShaman)&&!mh?.weaponSpeed)
     throw gearError('Missing a main-hand weapon for this rotation.');
@@ -710,7 +710,9 @@ function validateEquipment(player,indexes){
   }
   if(empty)notes.add(empty+' empty or unreported natural '+(empty===1?'socket.':'sockets.'));
   if(!enchantCount)notes.add('No enchants reported.');
-  return {notes:[...notes],gemCount,enchantCount};
+  const damageProfile=player.warrior?(rules.talentTree(player.talentsString)===1?'warrior:fury':'warrior:arms'):
+    player.retributionPaladin?'paladin:retribution':'';
+  return {notes:[...notes],gemCount,enchantCount,weaponWarning:rules.offHandWarning(damageProfile,oh)};
 }
 
 async function attachSimDatabase(request){

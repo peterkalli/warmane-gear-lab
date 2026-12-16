@@ -89,13 +89,33 @@ globalThis.gearRulesFactory=()=>{
   function hasTitansGrip(player){
     return player.class===classes.warrior&&player.talentsString?.split('-')[1]?.[26]==='1';
   }
+  // WoWSims weapon type 7 and Wrath inventory type 14 both denote a shield.
+  // A generic off-hand slot, holdable or second weapon is not enough.
+  function isShield(item){
+    if(!item)return false;
+    const weapon=clean(item.weaponType??item.weapon_type).replace(/^weapontype/,'');
+    const inventory=clean(item.inventoryType??item.inventory_type??item.inventorytype??
+      item.equipLoc??item.equip_loc??item.inventoryTypeName).replace(/^invtype/,'');
+    return weapon==='7'||weapon==='shield'||inventory==='14'||inventory==='shield';
+  }
+  function offHandWarning(key,offHand){
+    if(isShield(offHand)){
+      if(key==='warrior:fury')return 'Fury has a shield and no off-hand attacks. Equip both damage weapons in game and import again, or choose Protection for tank DPS.';
+      if(key==='warrior:arms'||key==='paladin:retribution')return 'Shield equipped with a damage profile. Check your gear or choose Protection for tank DPS.';
+    }
+    if(key==='warrior:fury'&&!offHand?.id)return 'Fury has no off-hand weapon. Check both weapons before comparing DPS.';
+    if((key==='warrior:protection'||key==='paladin:protection')&&!isShield(offHand))
+      return 'Protection requires an equipped shield.';
+    return '';
+  }
   function presetFor(s){
     const key=s.classKey+":"+clean(s.spec);
     const aliases={"hunter:marksmanship":"hunter:mm","hunter:survival":"hunter:sv","hunter:beastmastery":"hunter:bm"};
     if(key==="deathknight:unholy"&&s.equipped?.items?.[15]?.id)return "deathknight:unholydw";
     if(key==="deathknight:blood"&&s.player?.tankDeathknight)return "deathknight:bloodtank";
-    if(key==="rogue:combat"&&s.player?.rogue&&Number(s.player.talentsString?.split('-')[1]?.[8])>0)return "rogue:combatcqc";
-    if(key==="mage:fire"&&s.player?.mage&&Number(s.player.talentsString?.split('-')[2]?.[3])>0)return "mage:frostfire";
+    const talents=(s.player?.talentsString||s.armoryBuild?.talentsString)?.split('-');
+    if(key==="rogue:combat"&&Number(talents?.[1]?.[8])>0)return "rogue:combatcqc";
+    if(key==="mage:fire"&&Number(talents?.[2]?.[3])>0)return "mage:frostfire";
     if(s.player?.smitePriest&&key==="priest:discipline")return "priest:smite";
     return aliases[key]||key;
   }
@@ -105,6 +125,9 @@ globalThis.gearRulesFactory=()=>{
     if(raidMode){
       raid.buffs={giftOfTheWild:2,powerWordFortitude:2,strengthOfEarthTotem:2,arcaneBrilliance:true,
         divineSpirit:true,trueshotAura:true,leaderOfThePack:1,icyTalons:true,totemOfWrath:true,
+        // The upstream raid preset supplies both armor buffs. Armored to
+        // the Teeth converts part of this armor into Warrior attack power.
+        devotionAura:2,stoneskinTotem:2,
         moonkinAura:2,wrathOfAirTotem:true,sanctifiedRetribution:true,bloodlust:options.bloodlust,
         strengthOfWrynn:options.environment==="icc"};
       raid.debuffs={judgementOfWisdom:true,faerieFire:2,curseOfElements:true,heartOfTheCrusader:true,
@@ -228,6 +251,6 @@ globalThis.gearRulesFactory=()=>{
     return result;
   }
   return {copyUpgrades,classes,races,professions,clean,enumValue,eligibleRaces,slotTypes,equipmentIssue,
-    enchantFits,findEnchant,metaActive,addColor,talentTree,hasTitansGrip,presetFor,configureEncounter};
+    enchantFits,findEnchant,metaActive,addColor,talentTree,hasTitansGrip,isShield,offHandWarning,presetFor,configureEncounter};
 };
 globalThis.GearRules=globalThis.gearRulesFactory();

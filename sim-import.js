@@ -172,17 +172,157 @@ globalThis.gearImportFactory=()=>{
       enchant:idOf(Array.isArray(enchant)?enchant[0]:enchant)};
   }
 
+  // Maximum rank in each WoWSims talent position, in tree order. Check
+  // the complete layout before applying an Armory page to a character.
+  // Pinned ui/core/talents/trees/*.json and db.json glyphIds (see README).
+  const rankLimits={
+    warrior:["3522332123335155232212213231251","325553135525312253122511351","253351225223212521332113321"],
+    deathknight:["2355321533333313231223131351","32525351352233112331233131351","2352323351232152233151213133151"],
+    druid:["5532233125331333213335311231","553232132322212353123333313511","235533312531522531353313251"],
+    hunter:["55233221525212253132531351","235335231235213233135231351","5323332513233331533135321331"],
+    mage:["235325233122332153323132515321","2355232312323331253122321351","3533233313233133232152231351"],
+    paladin:["55352152322213253133515221","55325135223152321333312321","55232251223331322133231331"],
+    priest:["5533223133322512331323231251","235551332322152531325331351","325323251223112323152311351"],
+    rogue:["325323125352132522133331351","3252352152235515223122521251","5322232133322121353135231251"],
+    shaman:["5533351523213351322331351","32525233135521333231131231251","55235331335313551122331251"],
+    warlock:["2352222231223511253512331151","233223331135212533135231351","55233215223331351335231351"],
+  };
+  const glyphItems={
+    52648:43361,54733:40909,54743:40912,54754:40913,54756:40922,54760:40924,54810:40896,54811:40897,54812:40899,
+    54813:40900,54815:40901,54818:40902,54821:40903,54824:40906,54825:40914,54826:40915,54828:40921,54829:40923,
+    54830:40919,54831:40920,54832:40908,54845:40916,54922:41092,54923:41095,54924:41096,54925:41094,54926:41097,
+    54927:41098,54928:41099,54929:41100,54930:41101,54931:41102,54934:41103,54935:41104,54936:41105,54937:41106,
+    54938:41107,54939:41108,54940:41109,54943:41110,55436:41541,55437:41517,55438:41535,55439:41527,55440:41534,
+    55441:41538,55442:41526,55443:41547,55444:41540,55445:41542,55446:41539,55447:41531,55448:41537,55449:41518,
+    55450:41530,55451:41532,55452:41552,55453:41536,55454:41524,55455:41529,55456:41533,55672:42408,55673:42403,
+    55674:42411,55675:42396,55676:42410,55677:42397,55678:42399,55679:42400,55680:42409,55681:42406,55682:42414,
+    55683:42401,55684:42398,55685:42417,55686:42402,55687:42415,55688:42405,55689:42407,55690:42412,55691:42404,
+    55692:42416,56216:42469,56217:42463,56218:42455,56224:42462,56226:42466,56228:42464,56229:42468,56231:42470,
+    56232:42457,56233:42472,56235:42454,56238:42461,56240:42467,56241:42456,56242:42453,56244:42458,56246:42459,
+    56247:42473,56248:42465,56249:42460,56250:42471,56360:42734,56363:42735,56364:42753,56365:42737,56366:42748,
+    56367:42750,56368:42739,56369:42740,56370:42742,56371:42747,56372:42744,56373:42754,56374:42746,56375:42752,
+    56376:42741,56377:42745,56380:42738,56381:42736,56382:42751,56383:42749,56384:42743,56414:43868,56416:43869,
+    56420:43867,56798:42970,56799:42960,56800:42956,56801:42969,56802:42961,56803:42962,56804:42963,56805:42971,
+    56806:42959,56807:42967,56808:42954,56809:42966,56810:42973,56811:42974,56812:42964,56813:42955,56814:42965,
+    56818:42957,56819:42968,56820:42958,56821:42972,56824:42897,56826:42914,56828:42911,56829:42907,56830:42902,
+    56832:42912,56833:42900,56836:42910,56838:42916,56841:42898,56842:42915,56844:42904,56845:42905,56846:42908,
+    56847:42906,56848:42917,56849:42913,56850:42903,56851:42901,56856:42909,56857:42899,57855:43335,57856:43316,
+    57857:43331,57858:43334,57862:43332,57866:43338,57870:43350,57900:43354,57902:43356,57903:43351,57904:43355,
+    57924:43339,57925:43364,57926:43357,57927:43360,57928:43359,57937:43365,57947:43368,57954:43369,57955:43367,
+    57958:43340,57979:43366,57985:43342,57986:43373,57987:43370,58009:43371,58015:43372,58017:43343,58027:43377,
+    58032:43376,58033:43378,58038:43380,58039:43379,58055:43344,58057:43388,58058:43381,58059:43385,58063:43386,
+    58070:43390,58079:43389,58080:43392,58081:43391,58094:43394,58095:43395,58096:43396,58097:43397,58098:43399,
+    58099:43398,58104:43400,58107:43393,58228:43374,58353:43429,58355:43413,58356:43430,58357:43418,58364:43424,
+    58365:43420,58366:43414,58367:43416,58368:43421,58369:43412,58370:43432,58372:43417,58375:43425,58376:43426,
+    58377:43419,58382:43431,58384:43428,58385:43423,58386:43422,58387:43427,58388:43415,58613:43538,58616:43534,
+    58618:43552,58620:43537,58623:43533,58625:43545,58629:43542,58631:43546,58635:43553,58640:43535,58642:43551,
+    58647:43543,58657:43548,58669:43550,58671:43547,58673:43536,58676:43554,58677:43539,58680:43544,58686:43549,
+    59219:43674,59289:43725,59307:43671,59309:43672,59327:43825,59332:43826,59336:43827,60200:43673,61205:44684,
+    62080:44928,62126:44920,62132:44923,62135:44922,62210:44955,62259:43541,62969:45601,62970:45602,62971:45603,
+    63055:45604,63056:45622,63057:45623,63065:45625,63066:45731,63067:45732,63068:45733,63069:45734,63086:45735,
+    63090:45736,63091:45737,63092:45738,63093:45739,63095:45740,63218:45741,63219:45742,63220:45743,63222:45744,
+    63223:45745,63224:45746,63225:45747,63229:45753,63231:45755,63235:45756,63237:45757,63246:45758,63248:45760,
+    63249:45761,63252:45762,63253:45764,63254:45766,63256:45767,63268:45768,63269:45769,63270:45770,63271:45771,
+    63273:45772,63279:45775,63280:45776,63291:45777,63298:45778,63302:45779,63303:45780,63304:45781,63309:45782,
+    63310:45783,63312:45789,63320:45785,63324:45790,63325:45792,63326:45793,63327:45794,63328:45795,63329:45797,
+    63330:45799,63331:45800,63332:45803,63333:45804,63334:45805,63335:45806,65243:46372,67598:48720,68164:49084,
+    70937:50045,70947:50077,71013:50125,
+  };
+
   // Read only the Armory equipment layout and plain character fields. Never
   // render the imported markup, execute scripts or load images from a saved page.
   const slotMap=[0,1,2,3,4,null,null,5,6,7,8,9,10,11,12,13,14,15,16];
   const plain=s=>s.replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').trim().replace(/\s+/g,' ');
+  const normalize=s=>String(s??'').toLowerCase().replace(/[^a-z]/g,'');
+  // Warmane has one glyph panel per talent group. Its spell IDs are not
+  // the item IDs expected by WoWSims. Never fill unused slots with a preset.
+  function readGlyphs(page,group){
+    const panel=page.split(new RegExp('data-glyphs=["\']'+group+'["\']','i'))[1]
+      ?.split(/data-glyphs=|<table\b/i,1)[0];
+    if(!panel)return;
+    const glyphs={},counts={major:0,minor:0},seen=new Set();
+    for(const m of panel.matchAll(/<div\b[^>]*class=["']glyph (major|minor)["'][^>]*>([\s\S]*?)<\/div>/gi)){
+      const kind=m[1].toLowerCase(),spell=m[2].match(/\bspell=(\d+)/i)?.[1];
+      if(!spell&&!plain(m[2]))continue;
+      const id=glyphItems[spell];
+      if(!id||seen.has(id)||++counts[kind]>3)return;
+      seen.add(id);
+      glyphs[kind+counts[kind]]=id;
+    }
+    if(seen.size||/Major Glyphs/i.test(panel)&&/Minor Glyphs/i.test(panel))return glyphs;
+  }
+  function readBuilds(page,character){
+    const limits=rankLimits[normalize(character.class)];
+    if(!Array.isArray(limits))throw Error('Unknown Armory talent class.');
+    const builds=[],seen=new Set();
+    // The selected tab is the page default. It does not identify the active build.
+    for(const part of page.split(/<div\b[^>]*\bid=["']spec-(?=\d+["'])/i).slice(1)){
+      const group=part.match(/^([01])["']/)?.[1];
+      const trees=part.split(/\bclass=["']talent-tree["']/i).slice(1);
+      if(group==null||seen.has(group)||trees.length!==3)throw Error('Duplicate or incomplete Armory talent group.');
+      seen.add(group);
+      const points=[];
+      const allocation=trees.map((tree,i)=>{
+        const ranks=[...tree.matchAll(/class=["']talent-points\b[^"']*["'][^>]*>\s*(\d)\s*\/\s*(\d)\s*</gi)];
+        if(ranks.map(r=>r[2]).join('')!==limits[i]||ranks.some(r=>+r[1]>+r[2]))
+          throw Error('Unrecognized talent layout. Save the complete Wrath talents page.');
+        const total=ranks.reduce((n,r)=>n+Number(r[1]),0);
+        const reported=tree.match(/class=["']talent-tree-info["'][^>]*>[\s\S]*?<\/span>[^<]*<span[^>]*>\s*(\d+)\s*<\/span>/i);
+        if(!reported||Number(reported[1])!==total)throw Error('Armory talent totals disagree.');
+        points.push(total);
+        return ranks.map(r=>r[1]).join('').replace(/0+$/,'');
+      });
+      if(points.reduce((a,b)=>a+b,0)>71)throw Error('Too many points for Wrath talents.');
+      if(points.some(Boolean))builds.push({points,talentsString:allocation.join('-').replace(/-+$/,''),
+        glyphs:readGlyphs(page,group)});
+    }
+    if(!builds.length||builds.length>2)throw Error('No usable Armory talent groups.');
+    return {...character,armoryBuilds:builds};
+  }
+  function attachTalents(character,details){
+    if(!character?.equipment||!Array.isArray(character.talents)||!Array.isArray(details?.armoryBuilds)||
+       ['name','realm','class','race'].some(field=>normalize(character[field])!==normalize(details[field]))||
+       Number(character.level)!==Number(details.level))
+      throw Error('Choose a matching Armory summary and talents page for the same character.');
+    // Join by the points in all three trees, even if the page order changed.
+    let attached=0;
+    const talents=character.talents.map(t=>{
+      if(!Array.isArray(t?.points))return t;
+      const matches=details.armoryBuilds.filter(b=>b.points.join('/')===t.points.join('/'));
+      if(matches.length!==1)return t;
+      attached++;
+      const {points,talentsString,glyphs}=matches[0];
+      return {...t,points,talentsString,glyphs};
+    });
+    if(!attached)throw Error('No matching talents. Save both pages again after changing builds.');
+    return {...character,talents};
+  }
+  function buildFor(character,tree){
+    const builds=Array.isArray(character?.talents)?character.talents.filter(t=>
+      Array.isArray(t?.points)&&t.points.length===3&&t.points.indexOf(Math.max(...t.points))===tree):[];
+    // A summary alone contains only totals. Never infer individual ranks
+    // or guess between two builds that share their dominant tree.
+    if(builds.length!==1)return null;
+    const {points,talentsString,glyphs}=builds[0];
+    const limits=rankLimits[normalize(character.class)];
+    if(!Array.isArray(limits)||typeof talentsString!=='string'||!/^([0-5]*-){0,2}[0-5]+$/.test(talentsString))return null;
+    const ranks=talentsString.split('-');
+    if(limits.some((max,i)=>{
+      const row=ranks[i]||'';
+      return row.length>max.length||[...row].some((v,j)=>v>max[j])||
+        [...row].reduce((n,c)=>n+Number(c),0)!==points[i];
+    })||points.reduce((a,b)=>a+b,0)>71)return null;
+    return {points,talentsString,glyphs};
+  }
   function readArmory(html){
     const page=html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
     const title=page.match(/<title[^>]*>\s*Warmane Armory\s*\|\s*Character\s+([a-z]+)\s*@\s*([a-z]+)\s*<\/title>/i);
     const summary=page.match(/class=["']level-race-class["'][^>]*>([^<]*)</i);
     const identity=summary&&plain(summary[1]).match(/^Level (\d+) (Blood Elf|Night Elf|[a-z]+) ([a-z ]+),/i);
     if(!title||!identity)throw Error('Choose a saved Warmane character summary page or a character JSON file.');
+    const character={name:title[1],realm:title[2],level:identity[1],race:identity[2],class:identity[3]};
     const slots=page.split(/<div\b[^>]*\bclass=["']item-slot["'][^>]*>/i).slice(1);
+    if(!slots.length&&/\bclass=["']talents-container\b/i.test(page))return readBuilds(page,character);
     if(slots.length!==slotMap.length)throw Error('Incomplete Armory layout. Save the full character summary page to preserve equipment positions.');
     const equipment=[];
     for(const [i,part] of slots.entries()){
@@ -204,7 +344,7 @@ globalThis.gearImportFactory=()=>{
         .map(m=>({name:plain(m[1]),numbers:plain(m[2]).split('/').map(Number)}))
         .filter(row=>row.numbers.every(Number.isFinite));
     };
-    return {name:title[1],realm:title[2],level:identity[1],race:identity[2],class:identity[3],
+    return {...character,
       talents:skills('specialization').map(({name,numbers})=>({tree:name,points:numbers})),
       professions:skills('profskills').map(({name,numbers})=>({name,skill:numbers[0]})),
       equipment,slotScheme:'sim0',source:'Warmane Armory · equipment links'};
@@ -214,6 +354,7 @@ globalThis.gearImportFactory=()=>{
       throw Error('Enter a valid character name and realm.');
     return 'https://armory.warmane.com/'+(json?'api/':'')+'character/'+name+'/'+realm+'/summary';
   }
+  const talentsUrl=(name,realm)=>armoryUrl(name,realm).replace(/summary$/,'talents');
   async function fetchCharacter(name,realm,request=fetch){
     const options=()=>({credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
     const url=armoryUrl(name,realm);
@@ -222,7 +363,13 @@ globalThis.gearImportFactory=()=>{
       const page=await request(url,options());
       if(page.ok){
         const character=readArmory(await page.text());
-        if(matches(character))return character;
+        if(matches(character)&&character.equipment){
+          if(character.talents.length&&Number(character.level)===80)try{
+            const response=await request(talentsUrl(name,realm),{...options(),signal:AbortSignal.timeout(6000)});
+            if(response.ok)return attachTalents(character,readArmory(await response.text()));
+          }catch(_){/* Optional details must never discard verified equipment. */}
+          return character;
+        }
       }
     }catch(_){/* Try the summary API if the equipment page is unavailable. */}
     const response=await request(armoryUrl(name,realm,true),options());
@@ -231,6 +378,6 @@ globalThis.gearImportFactory=()=>{
     if(!matches(json)||!Array.isArray(json.equipment))throw Error('No matching Armory character found.');
     return {...json,source:'Warmane API · check for unreported gems and enchants'};
   }
-  return {idOf,itemRecord,gemId,readArmory,armoryUrl,fetchCharacter};
+  return {idOf,itemRecord,gemId,readArmory,armoryUrl,talentsUrl,attachTalents,buildFor,fetchCharacter};
 };
 globalThis.GearImport=globalThis.gearImportFactory();

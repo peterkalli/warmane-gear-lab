@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD="simdb-7";
+const BUILD="simdb-8";
 if(!$("simBeta"))return;
 if(!globalThis.GearRules||!globalThis.GearComparison){$("simBetaStatus").textContent="Simulation rules unavailable. Reload the online app.";return;}
 const {classes,races,professions,enumValue,presetFor,configureEncounter}=GearRules;
@@ -23,6 +23,18 @@ function status(t,error=false){
 function useFull(s){
  return $("simBetaPreset").value==="auto"&&!s?.manualSpec&&s?.full?.player?.rotation?.priorityList?.length&&s.player.talentsString;
 }
+// A manual specialization still identifies a specific Armory tree. A
+// manually chosen simulation profile always uses the preset instead.
+function selectedBuild(s){
+ if($("simBetaPreset").value!=="auto")return null;
+ if(!s.manualSpec&&s.player?.talentsString)return s.player;
+ return s.armoryBuild||null;
+}
+function buildLabel(s,player){
+ const source=player===s.armoryBuild?"Armory":"imported";
+ return source+" talents"+(player===s.armoryBuild?" "+player.points.join("/"):"")+" · "+
+   (player.glyphs?source:"preset")+" glyphs";
+}
 function importedProfessions(s){
  return [...new Set((s?.professions||[]).map(x=>enumValue(x?.name??x,professions,"profession")).filter(n=>n>0&&n<=11))].slice(0,2);
 }
@@ -40,7 +52,7 @@ function getSnapshot(pool=false){
 }
 function signature(s){
  const pool=Object.entries(s.pool||{}).map(([slot,rows])=>[slot,rows.map(i=>[i?.id,i?.gems,i?.enchant])]);
- return JSON.stringify([s.name,s.realm,s.classKey,s.race,s.spec,s.level,s.professions,s.manualSpec,s.player,s.full,s.topGearOff,pool,
+ return JSON.stringify([s.name,s.realm,s.classKey,s.race,s.spec,s.level,s.professions,s.manualSpec,s.player,s.armoryBuild,s.full,s.topGearOff,pool,
    s.equipped,s.candidate,checkingGems?window.gearLabGemProposal?.():null,
    controls.map(id=>$(id).type==="checkbox"?$(id).checked:$(id).value)]);
 }
@@ -54,6 +66,12 @@ function syncControls(){
  const s=window.gearLabSimInputs?.(),chosen=$("simBetaPreset").value;
  const external=chosen==="custom"||useFull(s);
  const solo=$("simEnvironment").value==="solo";
+ const icc=$("simEnvironment").value==="icc";
+ $("simEncounter").hidden=!!external;
+ $("simIcc").hidden=icc&&$("simLust").checked;
+ $("simIcc").disabled=busy||!!external;
+ $("simEncounterInfo").textContent="1 level 83 boss · "+(solo?"Solo, no external raid buffs":
+   (icc?"Raid buffs + ICC 30%":"Raid buffs")+($("simLust").checked?" + Bloodlust":" without Bloodlust"));
  const personalLust=solo&&s?.classKey==="shaman";
  $("simLustLabel").textContent=personalLust?"Cast Bloodlust / Heroism in Solo":"Bloodlust / Heroism in raids";
  $("simSeedField").hidden=$("simSeeds").value!=="custom";
@@ -68,16 +86,29 @@ function syncControls(){
  $("simBetaCancel").disabled=!busy;
  $("simProgress").hidden=!busy;
  let text="Import a level 80 character to select a build.";
+ const warnings=[];
  if(s){
    const selected=chosen==="auto"?presetFor(s):chosen;
    const option=Array.from($("simBetaPreset").options).find(o=>o.value===selected);
    const build=external?"Full simulator export":option?.textContent||"Choose a damage profile for "+s.spec;
    const count=gear=>gear.items.reduce((n,x)=>n+(x.id?1:0),0);
    text=s.name+" · "+build+" · "+count(s.equipped)+" → "+count(s.candidate)+" items";
-   if(!external&&chosen==="auto"&&!s.manualSpec&&s.player?.talentsString)text+=" · imported talents";
+   if(!external&&chosen==="auto"&&s.fromShield)text+=" · Auto used the equipped shield";
+   const player=selectedBuild(s);
+   if(!external&&option)text+=" · "+(player?buildLabel(s,player):"preset talents and glyphs");
    if(!external&&s.assumed&&chosen==="auto")text+=" · verify assumed spec";
+   if(!external){
+     const equipped=GearRules.offHandWarning(selected,s.equippedOffHand);
+     const candidate=GearRules.offHandWarning(selected,s.candidateOffHand);
+     if(equipped)warnings.push((equipped===candidate?"Both sets":"Equipped")+" · "+equipped);
+     if(candidate&&equipped!==candidate)warnings.push("Candidate · "+candidate);
+   }
+   if(count(s.equipped)&&!s.equipped.items.some(i=>i.enchant||i.gems?.some(Boolean)))
+     warnings.push("Equipped has no reported gems or enchants. Sync Armory or import the saved Armory summary HTML to include them.");
  }
  $("simBetaSetup").textContent=text;
+ $("simGearAlert").textContent=warnings.join(" ");
+ $("simGearAlert").hidden=!warnings.length;
  window.gearLabRefreshGems?.();
 }
 function stop(){
@@ -121,6 +152,11 @@ function syncCharacter(){
 new MutationObserver(syncCharacter).observe($("gearRows"),{childList:true});
 syncCharacter();
 for(const id of controls)$(id).addEventListener("change",invalidate);
+$("simIcc").addEventListener("click",()=>{
+ $("simEnvironment").value="icc";
+ $("simLust").checked=true;
+ invalidate();
+});
 $("simBetaFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0],ticket=++fileSequence;
  if(!file)return;
@@ -169,7 +205,7 @@ window.gearLabGemContext=()=>{
      icc:!!raid.buffs?.strengthOfWrynn,external:true};
  }
  const opts=selectedOptions();
- const player=choice==="auto"&&!s.manualSpec&&s.player?.talentsString?s.player:null;
+ const player=selectedBuild(s);
  return {profile:choice==="auto"?presetFor(s):choice,professions:opts.professions,
    talents:player?.talentsString,glyphs:player?.glyphs,vengeance:!player?.retributionPaladin?.options?.seal,
    heroicPresence:opts.environment!=="solo"&&opts.heroicPresence,
@@ -200,15 +236,16 @@ async function requestFor(s){
    [player.profession1,player.profession2]=options.professions;
    player.reactionTimeMs=options.reaction;
    let source="preset talents, glyphs and APL";
-   if(choice==="auto"&&!s.manualSpec&&s.player?.talentsString){
-     player.talentsString=s.player.talentsString;
-     if(s.player.glyphs)player.glyphs=copy(s.player.glyphs);
-     source="imported talents · "+(s.player.glyphs?"imported":"preset")+" glyphs";
+   const build=selectedBuild(s);
+   if(build){
+     player.talentsString=build.talentsString;
+     if(build.glyphs)player.glyphs=copy(build.glyphs);
+     source=buildLabel(s,build);
      // Reuse the matching specialization options only, never gear, bonus stats or databases.
-     const specField=Object.keys(player).find(k=>player[k]?.options&&s.player[k]?.options);
-     if(specField)player[specField]=copy(s.player[specField]);
-     if(s.player.rotation?.priorityList?.length){
-       player.rotation=copy(s.player.rotation);source+=" · imported APL";
+     const specField=Object.keys(player).find(k=>player[k]?.options&&build[k]?.options);
+     if(specField)player[specField]=copy(build[specField]);
+     if(build.rotation?.priorityList?.length){
+       player.rotation=copy(build.rotation);source+=" · imported APL";
      }else source+=" · preset APL";
    }
    req={raid:{parties:[{players:[player]}],numActiveParties:1},encounter:copy(loaded.encounter),simOptions:{}};
@@ -220,7 +257,7 @@ async function requestFor(s){
    }
    if(options.environment!=="solo"&&options.heroicPresence)buffs.push("Heroic Presence");
    if(options.consumes)buffs.push($("simConsumes").selectedOptions[0].textContent);
-   label=preset.name+" · "+source+" · "+$("simTarget").selectedOptions[0].textContent+" · "+buffs.join(" + ");
+   label=preset.name+" · "+source+" · 1 level 83 "+$("simTarget").selectedOptions[0].textContent+" · "+buffs.join(" + ");
  }
  const p=req.raid.parties[0].players[0];
  if(enumValue(p.class,classes,"class")!==classes[s.classKey])throw Error("Simulation class does not match the character.");
@@ -398,7 +435,9 @@ function intervalPlot(ci,extent){
  return plot;
 }
 function gearChecks(m){
- return m.notes.filter(v=>v.includes("inactive")||v.includes("Requires")||v.includes("empty")||v.includes("No enchants"));
+ const notes=m.notes.filter(v=>v.includes("inactive")||v.includes("Requires")||v.includes("empty")||v.includes("No enchants"));
+ if(m.weaponWarning)notes.unshift(m.weaponWarning);
+ return notes;
 }
 function intervalText(ci){return ci?"["+signed(ci.low)+", "+signed(ci.high)+"]":"—";}
 function element(tag,text,cls){
@@ -412,8 +451,9 @@ function showAudit(a,b,base,label){
  panel.replaceChildren();
  if(a.gemCount>b.gemCount||a.enchantCount>b.enchantCount)
    panel.append(element("p",label+" has fewer gems or enchants. Verify the replacement before interpreting its DPS.","simWarning"));
+ const alreadyShown=$("simGearAlert").textContent;
  for(const [name,m] of [[base,a],[label,b]]){
-   const notes=gearChecks(m);
+   const notes=gearChecks(m).filter(note=>note!==m.weaponWarning||!alreadyShown.includes(note));
    if(notes.length)panel.append(element("p",name+" · "+notes.join(" "),"simWarning"));
  }
  if(!a.gemCount&&!b.gemCount)panel.append(element("p","No gem IDs reported. Simulation uses empty sockets.","simWarning"));

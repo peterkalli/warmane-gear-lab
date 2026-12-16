@@ -100,7 +100,7 @@ if(!isMainThread){
     console.log('PASS: three-way Hunter ranking distinguishes a gain over Equipped from a close lead');
   }
   try{
-    assert.equal((await waitFor('ready')).build,'simdb-7');
+    assert.equal((await waitFor('ready')).build,'simdb-8');
     if(process.env.SIM_GEM_WEIGHTS){
       const {measureGemWeights}=await import('./gem-weights.mjs');
       const {makePlanner}=await import('./gem-plans.mjs');
@@ -128,6 +128,8 @@ if(!isMainThread){
     }else{
       const {makePlanner,checkDemo,checkProfile}=await import('./gem-plans.mjs');
       const planner=await makePlanner();
+      const {checkArmoryBuilds}=await import('./armory-builds.mjs');
+      await checkArmoryBuilds(planner,requestFor,simulate);
       const demo=requestFor('priest:shadow');
       demo.raid.parties[0].players[0].race=GearRules.races.human;
       demo.raid.parties[0].players[0].equipment={items:[50661,50182,51175,50468,51176,50032,51179,50997,51177,49893,53490,49990,50366,47041,51803,50423,50033].map(id=>({id}))};

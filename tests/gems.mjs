@@ -115,7 +115,7 @@ try{
  assert.equal((await visit('/api/armory?name=Test&realm=Other')).status,400);
  assert.equal((await visit('/api/armory?name=..%2fother&realm=Icecrown')).status,400);
  assert.deepEqual(await (await visit('/api/armory?name=Test&realm=Icecrown')).json(),sample);
- assert.deepEqual(requested,[[url,'omit','error']]);
+ assert.deepEqual(requested,[[url,'omit','error'],[GearImport.talentsUrl('Test','Icecrown'),'omit','error']]);
  assert.equal((await visit('/api/armory?name=Missing&realm=Icecrown')).status,502);
 }finally{server.close();}
 console.log('PASS: item links, indexed gems, saved Armory pages, API fallback and local sync');
