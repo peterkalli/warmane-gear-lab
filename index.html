@@ -20,6 +20,8 @@
 #simBetaGain{font-size:32px}
 #simBeta #simBetaSpread{font-size:14px;color:var(--text)}
 #simBetaSetup{margin:8px 0 12px;color:var(--blue)}
+#simGearAlert{margin:0 0 12px}
+#simEncounter[hidden]{display:none}
 #simBeta .simDetail{overflow-wrap:anywhere}
 #simBeta .simDetail td:first-child{width:38%}
 #simBeta .simDetail td:not(:first-child),#simBeta .simDetail th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
@@ -77,7 +79,7 @@
  #simRanking td:last-child{grid-column:1/-1}
  #simRanking button{min-height:40px;padding:6px 12px}
 }
-#simBeta .simWarning{border-left:3px solid var(--gold);padding-left:12px;color:var(--gold)}
+#simBeta .simWarning,#gemGearAlert{border-left:3px solid var(--gold);padding-left:12px;color:var(--gold)}
 @media(max-width:550px){#simBeta .between{flex-wrap:wrap}#simBeta .simDetail{font-size:12px}}
 #gemSummary:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 #gemSummaryText{flex:1 1 270px;color:var(--text);font-variant-numeric:tabular-nums}
@@ -111,7 +113,7 @@
 </style></head>
 <body><header><div class="brand"><div class="mark">✦</div> Warmane Gear Lab <span class="pill">3.3.5a · Web Preview</span></div><div class="toolbar"><span id="mode" class="pill">WEB / LOCAL WORKSPACE</span><button id="backup">Export workspace</button><button id="restore">Import workspace</button></div></header>
 <div class="wrap"><section class="hero"><div><div class="eyebrow">Wrath of the Lich King / Icecrown</div><h1>Gear → DPS</h1><p>Import a character, compare items and plan gems. Check your DPS against a level 83 boss.</p></div><div class="actions"><button id="demo">Load demo character</button><button id="import" class="primary">Import character</button></div></section>
-<section class="panel"><div class="between"><div><div class="eyebrow">Character workspace</div><div id="identity" class="profile">No character imported</div><p id="source">Load a Warmane Armory or WoWSims export to begin.</p></div><button id="profiles" class="compact">Saved profiles</button></div><div class="toolbar" style="margin-top:12px"><label class="field"><span>Character</span><input id="char" value="" placeholder="Character name"></label><label class="field"><span>Realm</span><select id="realm"><option>Icecrown</option><option>Lordaeron</option><option>Onyxia</option><option>Blackrock</option></select></label><button id="sync" class="primary">Sync Armory</button><button id="armoryPage">Open Armory page ↗</button><button id="api" class="compact">Open API JSON</button></div><div id="status" class="hint" role="status" aria-live="polite"></div><div id="gemSummary" hidden><span id="gemSummaryText"></span><button id="showGemPlan" class="compact">Recommended gems</button></div><details id="dbSetup" class="notice" style="margin-top:12px"><summary>Optional: offline item database</summary><h3>Offline database setup <span id="dbReady"></span></h3><p id="dbSetupText">Complete Warmane gear imports use equipment order offline. Import the item database for item stats and alternatives.</p><div class="actions"><a class="pill" href="https://poli93.github.io/wotlk/assets/database/db.json" target="_blank" rel="noopener">1. Open database JSON ↗</a><a href="https://raw.githubusercontent.com/Poli93/poli93.github.io/master/wotlk/assets/database/db.json" target="_blank" rel="noopener">Mirror ↗</a><label class="field"><span>2. Select saved db.json</span><input id="quickDb" type="file" accept=".json,.txt,application/json,text/plain"></label><button id="portable" disabled>Save HTML with embedded database</button></div><p class="hint">On the database tab press Ctrl+S and save as db.json (not an HTML page). Select it here. No server, extensions or cross-origin fetch required. Use the embedded HTML for a portable offline copy.</p></details></section>
+<section class="panel"><div class="between"><div><div class="eyebrow">Character workspace</div><div id="identity" class="profile">No character imported</div><p id="source">Load a Warmane Armory or WoWSims export to begin.</p></div><button id="profiles" class="compact">Saved profiles</button></div><div class="toolbar" style="margin-top:12px"><label class="field"><span>Character</span><input id="char" value="" placeholder="Character name"></label><label class="field"><span>Realm</span><select id="realm"><option>Icecrown</option><option>Lordaeron</option><option>Onyxia</option><option>Blackrock</option></select></label><button id="sync" class="primary">Sync Armory</button><button id="armoryPage">Open Armory page ↗</button><button id="armoryTalents" class="compact">Open talents ↗</button><button id="api" class="compact">Open API JSON</button></div><div id="status" class="hint" role="status" aria-live="polite"></div><div id="gemSummary" hidden><span id="gemSummaryText"></span><button id="showGemPlan" class="compact">Recommended gems</button></div><details id="dbSetup" class="notice" style="margin-top:12px"><summary>Optional: offline item database</summary><h3>Offline database setup <span id="dbReady"></span></h3><p id="dbSetupText">Complete Warmane gear imports use equipment order offline. Import the item database for item stats and alternatives.</p><div class="actions"><a class="pill" href="https://poli93.github.io/wotlk/assets/database/db.json" target="_blank" rel="noopener">1. Open database JSON ↗</a><a href="https://raw.githubusercontent.com/Poli93/poli93.github.io/master/wotlk/assets/database/db.json" target="_blank" rel="noopener">Mirror ↗</a><label class="field"><span>2. Select saved db.json</span><input id="quickDb" type="file" accept=".json,.txt,application/json,text/plain"></label><button id="portable" disabled>Save HTML with embedded database</button></div><p class="hint">On the database tab press Ctrl+S and save as db.json (not an HTML page). Select it here. No server, extensions or cross-origin fetch required. Use the embedded HTML for a portable offline copy.</p></details></section>
 <div class="tabbar" role="navigation"><button data-tab="gear" class="active">Gear Lab</button><button data-tab="gems">Gems</button><button data-tab="library">Item library</button><button data-tab="optimizer">Top Gear</button><button data-tab="settings">Settings</button></div>
 <section id="gems" class="view hidden panel">
  <div class="between">
@@ -123,6 +125,7 @@
  </div>
  <p class="hint">Starts from Candidate, which matches Equipped on import. Check the specialization and professions under Combat simulation below.</p>
  <div id="gemPlanStatus" role="status" aria-live="polite"></div>
+ <p id="gemGearAlert" class="hint" role="status" hidden></p>
  <div id="gemVerdict" role="status" hidden></div>
  <div class="actions">
   <button id="simGemCheck" class="primary" hidden>Check DPS before applying</button>
@@ -143,6 +146,7 @@
 <label>Raid buffs<select id="simEnvironment"><option value="solo">Solo</option><option value="raid">Raid</option><option value="icc">ICC raid + 30%</option></select></label>
 <label>Target type<select id="simTarget"><option value="MobTypeGiant">Giant</option><option value="MobTypeUndead">Undead</option><option value="MobTypeDemon">Demon</option><option value="MobTypeHumanoid">Humanoid</option><option value="MobTypeBeast">Beast</option><option value="MobTypeDragonkin">Dragonkin</option><option value="MobTypeElemental">Elemental</option><option value="MobTypeMechanical">Mechanical</option></select></label>
 </div>
+<div class="toolbar" id="simEncounter"><span id="simEncounterInfo" class="hint"></span><button class="compact" id="simIcc">Use ICC 30% + Bloodlust</button></div>
 <details id="simAdvanced"><summary>Consumables, party, professions and imported settings</summary>
 <div class="statgrid" style="margin-top:12px">
 <label>Consumables<select id="simConsumes"><option value="">None</option><option value="food">Flask and food</option><option value="potions">Flask, food and potions</option></select></label>
@@ -158,6 +162,7 @@
 <p class="hint">Preset consumables vary by build. A full export with an explicit rotation keeps its talents, encounter target, professions, buffs and consumables in Auto. Duration and fights per set follow the controls above.</p>
 </details>
 <div id="simBetaSetup" class="hint"></div>
+<div id="simGearAlert" class="simWarning hint" role="status" hidden></div>
 <div class="actions"><button id="simBetaRun" class="primary">Run combat comparison</button><button id="simPool">Simulate Top Gear</button><button id="simBetaCancel" disabled>Cancel</button><a href="https://poli93.github.io/wotlk/" target="_blank" rel="noopener">Open source simulator ↗</a></div>
 <div class="toolbar"><p class="hint">Top Gear tests up to 20 sets from Equipped, Candidate and saved alternatives.</p><button class="compact" id="editChoices">Choose alternatives</button></div>
 <progress id="simProgress" hidden max="1" value="0"></progress><p id="simBetaStatus" class="hint" role="status" aria-live="polite">Import your character, check the selected profile and run a comparison.</p>
@@ -201,8 +206,8 @@
 <h3>Quick ranking</h3><p class="hint">Score selected combinations with stat weights and caps. This estimate skips alternatives with missing stats.</p>
 <button id="optimize">Rank by stat weights</button><div id="optResults"></div></div></section>
 <section id="settings" class="view hidden"><div class="grid"><div class="panel"><h2>Stat weights</h2><p>Enter your own DPS per stat or EP weights. Starter weights are illustrative, not calibrated for any specialization.</p><div class="toolbar" style="margin:12px 0"><select id="preset"><option value="physical">Physical example</option><option value="caster">Caster example</option><option value="hunter">Hunter example</option><option value="tank">Tank example</option><option value="custom">Custom</option></select><button id="loadPreset">Load example</button></div><div id="weightInputs" class="statgrid"></div><div class="actions" style="margin-top:12px"><button id="saveSettings" class="primary">Save settings</button><button data-tab="gear">Back to DPS comparison</button></div></div><div class="panel"><h2>Comparison settings</h2><label class="field"><span>Weight units</span><select id="units"><option value="EP">EP / weighted points</option><option value="DPS">DPS per stat (user supplied)</option></select></label><div class="statgrid" style="margin-top:10px"><label>Measured baseline DPS (optional)<input type="number" id="baseDps" min="0" step="1"></label><label>Physical hit rating cap<input type="number" id="hitCap" min="0"></label><label>Spell hit rating cap<input type="number" id="spellCap" min="0"></label><label>Expertise rating cap<input type="number" id="expCap" min="0"></label><label>Armor penetration cap<input type="number" id="arpCap" min="0"></label><label>Non-gear physical hit rating<input type="number" id="hitOffset"></label><label>Non-gear spell hit rating<input type="number" id="spellOffset"></label><label>Non-gear expertise rating<input type="number" id="expOffset"></label><label>Non-gear armor penetration<input type="number" id="arpOffset"></label></div><div class="notice">The 1400 ArP, 263 physical hit and 214 expertise rating examples assume level 80 against a level 83 boss, without talents/racials. Spell hit example 446. Adjust for your build. Caps only affect scoring for these four stats; no proc, rotation, set-bonus or encounter modeling.</div></div></div></section>
-<footer>Combat build simdb-7 · Independent web / offline tool · not affiliated with Warmane, Blizzard or Munigan. <a href="https://github.com/Poli93/wotlk" target="_blank" rel="noopener">Poli93 / WoWSims</a> · <a href="https://github.com/munigan/munigan" target="_blank" rel="noopener">Munigan reference</a> · Your local data stays on this device except explicit Armory sync and item-ID lookups. Combat simulation and quick estimates use separate models.<div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:32px;font-weight:600;">Φτιαγμένο για τον φίλο μου, του οποίου το Intelligence παραμένει στο 0 παρά το full BiS gear.</div></footer></div>
-<dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="modalBody"></div></dialog><script type="application/json" id="embeddedLibrary">null</script><script src="./sim-rules.js?v=simdb-7"></script><script src="./sim-import.js?v=simdb-7"></script><script src="./sim-gems.js?v=simdb-7"></script><script>
+<footer>Combat build simdb-8 · Independent web / offline tool · not affiliated with Warmane, Blizzard or Munigan. <a href="https://github.com/Poli93/wotlk" target="_blank" rel="noopener">Poli93 / WoWSims</a> · <a href="https://github.com/munigan/munigan" target="_blank" rel="noopener">Munigan reference</a> · Your local data stays on this device except explicit Armory sync and item-ID lookups. Combat simulation and quick estimates use separate models.<div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:32px;font-weight:600;">Φτιαγμένο για τον φίλο μου, του οποίου το Intelligence παραμένει στο 0 παρά το full BiS gear.</div></footer></div>
+<dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="modalBody"></div></dialog><script type="application/json" id="embeddedLibrary">null</script><script src="./sim-rules.js?v=simdb-8"></script><script src="./sim-import.js?v=simdb-8"></script><script src="./sim-gems.js?v=simdb-8"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), num=v=>Number.isFinite(Number(v))?Number(v):0, fmt=v=>num(v).toLocaleString('en-US',{maximumFractionDigits:2}), delta=v=>(v>0?'+':'')+fmt(v), clone=x=>JSON.parse(JSON.stringify(x));
 const slots=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Finger 1','Finger 2','Trinket 1','Trinket 2','Main hand','Off hand','Ranged'];
@@ -366,6 +371,13 @@ function assignmentSummary(){return `Auto-assigned ${state.base.filter(Boolean).
 let autoBusy=false;
 async function autoAssign(){if(autoBusy)return;autoBusy=true;try{const ignored=resolveUnassigned();storeProfile();save();render();status(assignmentSummary()+(ignored?' · '+ignored+' cosmetic items skipped.':'')+(state.unassigned.length?' · Item metadata required.':''),state.unassigned.length?'error':'');$('autoNote').textContent=state.unassigned.length?(Object.keys(state.db).length?'The local database does not identify every item, or slots conflict. Remaining IDs are listed below.':'Save db.json from the link above, then select it under Offline database setup. The current character will be assigned automatically, with no re-import.') :'';}finally{autoBusy=false;}}
 function importCharacter(x,meta={}){
+ if(x?.armoryBuilds&&!x.equipment){
+   if(!state.profile)throw Error('Choose a character summary and the matching talents page together.');
+   state.profile.raw=GearImport.attachTalents(state.profile.raw,x);
+   refresh();
+   status('Added Armory talent details. Equipped and Candidate are unchanged.');
+   return;
+ }
  $('autoNote').textContent='';
  profileLoad(x,meta);
  // A bare Armory JSON can be followed by Open Armory page or Sync Armory.
@@ -392,11 +404,30 @@ function parseImport(text,character=false){
  try{return JSON.parse(clean);}catch(e){throw Error('Invalid JSON. '+e.message);}
 }
 function fileControl(character=false){
- return `<label class="field" style="display:block;margin:12px 0"><span>${character?'Character HTML or JSON · optional db.json':'Select a JSON file'}</span><input id="importFile" type="file" accept=".json,.txt,application/json,text/plain${character?',.html,.htm,text/html':''}" style="display:block;width:100%;margin-top:5px"></label><p id="importFeedback" class="hint" role="status" aria-live="polite">No file selected.</p>`;
+ return `<label class="field" style="display:block;margin:12px 0"><span>${character?'Character HTML or JSON · optional talents HTML and db.json':'Select a JSON file'}</span><input id="importFile" type="file" accept=".json,.txt,application/json,text/plain${character?',.html,.htm,text/html':''}" style="display:block;width:100%;margin-top:5px"></label><p id="importFeedback" class="hint" role="status" aria-live="polite">No file selected.</p>`;
 }
 function isDatabase(x){let a=Array.isArray(x)?x:x?.items??x?.database?.items;return Array.isArray(a)&&a.some(r=>idOf(r)&&possible(r).length)&&(!!x?.gems||!!x?.enchants||!!x?.database||a.length>100);}
 async function readJsonFile(f,character=false){if(f.size>30*1024*1024)throw Error('File limit is 30 MiB.');return parseImport(await f.text(),character);}
-function bindCharacterFiles(){const input=$('importFile');input.multiple=true;input.onchange=async()=>{if(!input.files.length)return;input.disabled=true;try{const data=await Promise.all([...input.files].map(f=>readJsonFile(f,true)));const databases=data.filter(isDatabase),profiles=data.filter(x=>!isDatabase(x));if(profiles.length>1)throw Error('Choose one character file and optionally a database JSON.');for(const db of databases)dbLoad(db);if(profiles.length)importCharacter(profiles[0]);closeModal();}catch(e){importFeedback(e.message,true);input.value='';}finally{input.disabled=false;}};}
+function bindCharacterFiles(){
+ const input=$('importFile');
+ input.multiple=true;
+ input.onchange=async()=>{
+   if(!input.files.length)return;
+   input.disabled=true;
+   try{
+     const data=await Promise.all([...input.files].map(f=>readJsonFile(f,true)));
+     const databases=data.filter(isDatabase);
+     const talents=data.filter(x=>x?.armoryBuilds&&!x.equipment);
+     const profiles=data.filter(x=>!talents.includes(x)&&!databases.includes(x));
+     if(profiles.length>1||talents.length>1)throw Error('Choose one character and optionally its talents page and a database JSON.');
+     const character=profiles.length&&talents.length?GearImport.attachTalents(profiles[0],talents[0]):profiles[0]??talents[0];
+     for(const db of databases)dbLoad(db);
+     if(character)importCharacter(character);
+     closeModal();
+   }catch(e){importFeedback(e.message,true);input.value='';}
+   finally{input.disabled=false;}
+ };
+}
 function bindFile(fn){const input=$('importFile');input.onchange=async()=>{const f=input.files[0];if(!f)return;input.disabled=true;importFeedback('Reading '+f.name+'…');try{if(f.size>30*1024*1024)throw Error('File limit is 30 MiB.');const data=parseImport(await f.text());fn(data);const msg=$('status').textContent;closeModal();status('Imported '+f.name+'. '+msg);}catch(e){importFeedback(e.message,true);input.value='';}finally{input.disabled=false;}};}
 function pickFile(fn,title='Import JSON file'){modal(title,fileControl());bindFile(fn);}
 // Exact icon names for WotLK item IDs, sourced from WotLK database item pages.
@@ -476,7 +507,17 @@ function specsFor(k){return (specTable[k]??[]).map(([name,model,params,role],i)=
 function inferredSpec(k,options,r=state.profile?.raw??{}){
  const trees=Array.isArray(r.talents)?r.talents:[];
  const byName=v=>options.find(o=>normSpec(o.name)===normSpec(v)||(k==='druid'&&normSpec(v)==='feral'&&o.name==='Feral Combat'));
- const hits=trees.map(t=>{if(typeof t==='string')return byName(t);const direct=byName(t?.tree??t?.name??t?.spec);if(direct)return direct;const pts=t?.points;if(!Array.isArray(pts)||pts.length!==3||!pts.some(Number))return null;const idx=pts.map(Number).indexOf(Math.max(...pts.map(Number)));const treeNames=k==='druid'?['Balance','Feral Combat','Restoration']:(specTable[k]||[]).map(a=>a[0]);return byName(treeNames[idx]);}).filter(Boolean);
+ const fromTree=t=>{
+  if(typeof t==='string')return byName(t);
+  const direct=byName(t?.tree??t?.name??t?.spec);
+  if(direct)return direct;
+  const pts=t?.points;
+  if(!Array.isArray(pts)||pts.length!==3||!pts.some(Number))return null;
+  const idx=pts.map(Number).indexOf(Math.max(...pts.map(Number)));
+  const treeNames=k==='druid'?['Balance','Feral Combat','Restoration']:(specTable[k]||[]).map(a=>a[0]);
+  return byName(treeNames[idx]);
+ };
+ const hits=trees.map(fromTree).filter(Boolean);
  const player=r.player;
  if(player?.talentsString){
   const points=player.talentsString.split('-').map(t=>[...t].reduce((n,c)=>n+Number(c),0));
@@ -484,11 +525,20 @@ function inferredSpec(k,options,r=state.profile?.raw??{}){
   const pick=player.feralTankDruid?byName('Feral Tank'):k==='druid'&&index===2?byName('Restoration'):options[index];
   if(pick&&points[index]>0)return {spec:pick,reason:'WoWSims talent allocation'};
  }
- const explicit=byName(r.activeSpec??r.specialization??r.spec)??byName(trees.find(t=>t?.active===true||t?.active===1)?.tree);
+ const explicit=fromTree(r.activeSpec??r.specialization??r.spec)??fromTree(trees.find(t=>t?.active===true||t?.active===1));
  if(explicit)return {spec:explicit,reason:'Armory specialization'};
+ // Armory can list two talent trees without marking either active. Only
+ // Equipped breaks the tie. Candidate and Top Gear share the chosen build.
+ if((k==='warrior'||k==='paladin')&&GearRules.isShield(enrich(state.base[15]))){
+  const protection=hits.find(spec=>spec.name==='Protection');
+  if(protection&&hits.some(spec=>spec.role==='dps'))
+    return {spec:protection,reason:'Protection talents and equipped shield',fromShield:true};
+  if(k==='warrior'&&!hits.length)
+    return {spec:byName('Protection'),reason:'Assumed Protection from equipped shield',fromShield:true,assumed:true};
+ }
  if(hits.length){const chosen=hits.find(x=>x.role==='dps')??hits[0];return {spec:chosen,reason:hits.length>1?'Auto: first damage spec in dual talents; verify selection':'Armory talent tree'};}
  const defaults={deathknight:'Unholy',druid:'Feral Combat',hunter:'Marksmanship',mage:'Fire',paladin:'Retribution',priest:'Shadow',rogue:'Combat',shaman:'Enhancement',warlock:'Affliction',warrior:'Fury'};
- return {spec:byName(defaults[k])??options[0],reason:'Assumed spec (no usable talent data)'};
+ return {spec:byName(defaults[k])??options[0],reason:'Assumed spec (no usable talent data)',assumed:true};
 }
 function activeSpec(){const k=classKey(),options=specsFor(k);return options.find(o=>o.id===state.profile?.dpsSpec)??inferredSpec(k,options).spec;}
 function updateSpecSelect(){const el=$('specSelect'),k=classKey(),options=specsFor(k);const chosen=options.find(o=>o.id===state.profile?.dpsSpec);el.innerHTML='<option value="auto">Auto-detect from Armory</option>'+options.map(o=>`<option value="${o.id}">${E(o.name)}${o.role!=='dps'?' ('+o.role+' damage)':''}</option>`).join('');el.value=chosen?.id??'auto';el.disabled=!options.length;return chosen?'Manually selected':inferredSpec(k,options).reason;}
@@ -1023,16 +1073,22 @@ function renderGemPlan(){
  $('undoGemPlan').hidden=!gemUndo;
  $('applyGemPlan').hidden=$('simGemCheck').hidden=$('gemLoadData').hidden=true;
  $('gemPlanBody').replaceChildren();
+ $('gemGearAlert').hidden=true;
  gemPreview=null;
  try{
   if(!state.profile)throw Error('Import a character to see gem recommendations.');
   if(hydrating){$('gemPlanStatus').textContent='Loading item and socket data…';return;}
-  const raw=state.profile.raw||{},player=raw.player;
+  const raw=state.profile.raw||{},player=raw.player||simInputs().armoryBuild;
   const profs=Array.isArray(raw.professions)?raw.professions:[player?.profession1,player?.profession2];
   const context=window.gearLabGemContext?.()||{profile:GearRules.presetFor(window.gearLabSimInputs()),
     professions:profs.map(p=>GearRules.enumValue(p?.name??p,GearRules.professions,'profession')).filter(Boolean),
     talents:player?.talentsString,glyphs:player?.glyphs,raid:dpsConfig().raid};
   gemContextKey=JSON.stringify(context);
+  const warning=GearRules.offHandWarning(context.profile,enrich(state.candidate[15]));
+  if(warning){
+    $('gemGearAlert').textContent=warning+' Verify the gear before changing gems.';
+    $('gemGearAlert').hidden=false;
+  }
   const plan=makeGemPlan(context);
   drawGemPlan(plan,context);
   if(plan.changes.length)gemPreview={profile:state.profile,key:gearKey(state.candidate),gear:plan.gear};
@@ -1166,11 +1222,13 @@ function optimize(){
  if(!best.length)alert('No valid combinations. Check weapon and unique-item constraints.');
 }
 function armoryUrl(json=false){return GearImport.armoryUrl($('char').value.trim(),$('realm').value,json);}
-for(const id of ['api','armoryPage']){
+for(const id of ['api','armoryPage','armoryTalents']){
  $(id).onclick=()=>{
   try{
-   window.open(armoryUrl(id==='api'),'_blank','noopener');
+   const url=id==='armoryTalents'?GearImport.talentsUrl($('char').value.trim(),$('realm').value):armoryUrl(id==='api');
+   window.open(url,'_blank','noopener');
    if(id==='armoryPage')status('Save the character page as HTML (Ctrl+S), then use Import character. The page includes socketed gems and enchants.');
+   if(id==='armoryTalents')status('Save the talents page as HTML (Ctrl+S). Import it together with the summary or add it to the same character later.');
   }catch(e){status(e.message,'error');}
  };
 }
@@ -1179,7 +1237,7 @@ $('sync').onclick=async()=>{
  try{
   armoryUrl();
   $('sync').disabled=true;
-  status('Reading equipment and socketed gems from Warmane Armory…');
+  status('Reading equipment, gems, talents and glyphs from Warmane Armory…');
   let character;
   if(localServer){
    const endpoint='/api/armory?'+new URLSearchParams({name,realm});
@@ -1194,7 +1252,7 @@ $('sync').onclick=async()=>{
  }finally{$('sync').disabled=false;}
 };
 $('import').onclick=()=>{
- modal('Import character',`<p>For equipped gems and enchants, save the Warmane character summary page as HTML (Ctrl+S). You can also import WoWSims or Armory JSON. The summary API often omits gems.</p>
+ modal('Import character',`<p>Save the Warmane summary page as HTML (Ctrl+S) for gems and enchants. For the actual build, save the Talents page too. Select both files here or add talents later. The Armory JSON API often omits gems. WoWSims exports are also supported.</p>
  ${fileControl(true)}
  <label class="field" style="display:block"><span>Or paste JSON or the Armory page source</span><textarea id="paste" placeholder="Paste JSON or Armory HTML" style="display:block;width:100%"></textarea></label>
  <div class="actions"><button class="primary" id="pasteGo">Import pasted character</button></div>`);
@@ -1339,8 +1397,25 @@ function simRace(profile){
  return ({1:'Human',2:'Orc',3:'Dwarf',4:'Night Elf',5:'Undead',6:'Tauren',7:'Gnome',8:'Troll',10:'Blood Elf',11:'Draenei'})[profile.race]||'';
 }
 function simEquipment(){return simSet(state.candidate);}
+function simInputs(){
+ const p=state.profile;
+ if(!p)return null;
+ const cls=classKey(),options=specsFor(cls),manual=options.find(o=>o.id===p.dpsSpec);
+ const inferred=manual?null:inferredSpec(cls,options);
+ const raw=p.raw||{};
+ const selected=manual||inferred?.spec;
+ const tree=cls==='druid'&&selected?.role==='tank'?1:cls==='druid'&&selected?.role==='healer'?2:selected?.index;
+ return {name:p.name,realm:p.realm,classKey:cls,race:simRace(p),spec:selected?.name||'',
+   armoryBuild:GearImport.buildFor(raw,tree),
+   player:raw.player,full:raw.player&&raw.encounter?raw:null,
+   assumed:!!inferred?.assumed,fromShield:!!inferred?.fromShield,manualSpec:!!manual,
+   equippedOffHand:enrich(state.base[15]),candidateOffHand:enrich(state.candidate[15]),
+   professions:Array.isArray(raw.professions)?clone(raw.professions):[raw.player?.profession1,raw.player?.profession2].filter(Boolean),
+   pool:state.pool,topGearOff:p.topGearOff,level:p.level,equipped:simSet(state.base),
+   candidate:simSet(state.candidate),unassigned:state.unassigned.length};
+}
 window.gearLabPlayerSpec=player=>inferredSpec(classKey(),specsFor(classKey()),{player}).spec?.name;
-window.gearLabSimInputs=()=>{const p=state.profile;if(!p)return null;return{name:p.name,realm:p.realm,classKey:classKey(),race:simRace(p),spec:activeSpec()?.name||'',player:p.raw?.player,full:p.raw?.player&&p.raw?.encounter?p.raw:null,assumed:inferredSpec(classKey(),specsFor(classKey())).reason.startsWith('Assumed'),manualSpec:!!p.dpsSpec&&p.dpsSpec!=='auto',professions:Array.isArray(p.raw?.professions)?clone(p.raw.professions):[p.raw?.player?.profession1,p.raw?.player?.profession2].filter(Boolean),pool:state.pool,topGearOff:p.topGearOff,level:p.level,equipped:simSet(state.base),candidate:simSet(state.candidate),unassigned:state.unassigned.length};};
+window.gearLabSimInputs=simInputs;
 $('exportGear').onclick=()=>download('gear-equipment.json',simEquipment());$('exportSim').onclick=()=>{let raw=state.profile?.raw||{};let out=raw.player?clone(raw):raw.gear?{...clone(raw),gear:simEquipment()}:{player:{name:String(state.profile?.name??'Imported'),...(typeof raw.race==='number'?{race:raw.race}:{}),...(typeof raw.class==='number'?{class:raw.class}:{})}};if(out.player){out.player.equipment=simEquipment();if(!raw.player&&globalThis.GearRules&&state.profile){
  const cls=GearRules.classes[classKey()],race=GearRules.enumValue(simRace(state.profile),GearRules.races,'race');
  if(cls)out.player.class=cls;if(race)out.player.race=race;
@@ -1383,4 +1458,4 @@ if(/^https?:$/.test(location.protocol)&&['/','/index.html'].includes(location.pa
  }).catch(()=>{});
 }
 render();
-</script><script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=simdb-7',{updateViaCache:'none'}).catch(e=>console.warn('Offline cache unavailable',e));</script><script src="./sim-comparison.js?v=simdb-7"></script><script src="./sim-beta.js?v=simdb-7"></script></body></html>
+</script><script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=simdb-8',{updateViaCache:'none'}).catch(e=>console.warn('Offline cache unavailable',e));</script><script src="./sim-comparison.js?v=simdb-8"></script><script src="./sim-beta.js?v=simdb-8"></script></body></html>

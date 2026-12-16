@@ -1,13 +1,20 @@
 # Warmane Gear Lab
 
-A browser-based WotLK 3.3.5a equipment comparison tool for level 80 characters. Combat build **simdb-7** covers ten classes and 31 damage profiles.
+A browser-based WotLK 3.3.5a equipment comparison tool for level 80 characters. Combat build **simdb-8** covers ten classes and 31 damage profiles.
+
+## Check your raid DPS
+
+1. Equip the set you want to test in game and import the character. Warmane can list two talent groups alongside one set of equipment. Switching specialization in Gear Lab keeps the imported items. For Fury, check both hands before using the result.
+2. Keep **Simulation profile → Auto**. Verify the build, talent totals and glyph source shown above **Run combat comparison**. When the Armory lists Protection and a damage specialization without marking the active one, Auto uses the equipped shield to choose Protection for Warriors and Paladins. A Warrior with a shield and no talent data gets a clearly marked assumption. An explicit specialization or WoWSims allocation takes precedence over this inference.
+3. For a single ICC boss, click **Use ICC 30% + Bloodlust**. This switches on raid buffs, boss debuffs, Strength of Wrynn and Bloodlust. It keeps the selected target type, duration, party options and consumables. Check these against the encounter. Solo has no external raid buffs. Full simulator exports keep their own encounter settings.
+4. Choose **Run combat comparison**. The report shows the mean DPS for the selected conditions. A tank faces the boss and receives melee attacks. A Fury Warrior with a shield loses off-hand attacks and receives no rage from boss melee in this setup. Use the weapon warnings when interpreting DPS, Top Gear and gem recommendations.
 
 ## Import socketed gems
 
 Select **Load demo character → Recommended gems** to try the planner with a Priest wearing 17 items, 18 gems and 9 enchants.
 
-- **On GitHub Pages**, enter the name and realm, select **Open Armory page ↗** and save the character summary as HTML with Ctrl+S. Choose the saved HTML file under **Import character** or paste the page source. The importer reads the equipment links as text and skips scripts, the shirt and the tabard.
-- **For direct sync**, run `node server.mjs` with Node 22 or newer and open [the local app](http://127.0.0.1:3000/). Enter the name and realm and select **Sync Armory**. The optional server reads public Warmane summaries without account credentials. It listens on the loopback interface by default and needs no package installation.
+- **On GitHub Pages**, enter the name and realm, select **Open Armory page ↗** and save the character summary as HTML with Ctrl+S. Choose the saved HTML file under **Import character** or paste the page source. The importer reads the equipment links as text and skips scripts, the shirt and the tabard. For the actual talent ranks and glyphs, also use **Open talents ↗** and save that page as HTML. Select both files together in either order, or import the talents page later to keep your current equipment changes.
+- **For direct sync**, run `node server.mjs` with Node 22 or newer and open [the local app](http://127.0.0.1:3000/). Enter the name and realm and select **Sync Armory**. The optional server reads the public Warmane summary and requests the talent groups for level 80 characters without account credentials. If the talents page is unavailable, you can still use the equipment. It listens on the loopback interface by default and needs no package installation.
 - **For a single item**, select **Change** and paste a Wrath item link or a URL containing its gems. For example, `item=50661&ench=3820&gems=3627:3531:0` contains enchant 3820, Insightful Earthsiege Diamond (41401) and Quick King's Amber (40128). Armory and in-game links use enchantment IDs for gems. The importer converts them to gem item IDs and preserves empty positions between gems.
 - **For JSON**, import a WoWSims character or Armory summary. Explicit gem and enchant fields take priority over a link. The Armory JSON API often omits enhancements. A bare item ID cannot identify a character's gems. Check the equipped count and any empty or unreported sockets before comparing DPS.
 
@@ -52,12 +59,14 @@ The search considers 95 Wrath cuts and installed gems. It keeps a limited number
 | Warlock | Affliction, Demonology, Destruction |
 | Warrior | Arms, Fury, Protection |
 
+Auto matches saved Armory pages by character, realm, class, race and level. It checks all three talent trees against the Wrath layout and summary totals. When it can identify a single matching build, it uses those ranks and converts the Armory glyph spell IDs to WoWSims glyph item IDs. The summary alone supplies only talent totals. The setup line identifies any preset talents or glyphs. Armory profiles use the preset rotation.
+
 Auto uses the equipped character when selecting a profile. Comparisons keep the chosen build fixed across both sets. Check the build when switching weapon styles. With a partial WoWSims character, Auto uses available talents, glyphs and compatible options. Selecting an explicit preset switches to that preset's build. Tank profiles measure damage while facing an attacking boss. This tool does not evaluate healing output or survivability.
 
 ## Accuracy and limitations
 
 - The engine uses verified Poli93 item, enchant and gem definitions by ID. Manual stat overrides apply to the quick estimate only. The main database contains 8,044 items. Individual lookups can also use 12,447 additional records with item type and stat data. Coverage of a particular proc or server-specific modification requires independent validation.
-- Raid mode assumes standard buffs and boss debuffs including Kings, Might, Wisdom, replenishment, armor reduction, spell hit and damage modifiers. Solo removes assumed external Focus Magic, bleeds and party crits. Shaman presets allow a personal Bloodlust in Solo. Turning Bloodlust off also disables the preset's own cast. Full settings exports keep their own rotation and buffs. Consumables default to off.
+- Raid mode assumes standard buffs and boss debuffs including Kings, Might, Wisdom, replenishment, armor reduction, spell hit and damage modifiers. Raid and ICC include improved Devotion Aura and Stoneskin Totem. Their armor contributes to attack power for builds with Armored to the Teeth. Solo removes assumed external Focus Magic, bleeds and party crits. Shaman presets allow a personal Bloodlust in Solo. Turning Bloodlust off also disables the preset's own cast. Full settings exports keep their own rotation and buffs. Consumables default to off.
 - Gear checks use class, faction, talent, slot, socket, unique item and profession requirements from the pinned data. Unknown items and gems cannot contribute invented stats. The report flags empty sockets, missing profession data and inactive meta gems. Check the rotation diagnostics for optional actions unavailable to the build.
 - Each set uses the same seed ranges. Approximate 95% intervals use paired per-fight DPS differences and Student's t distribution. Top Gear applies a Bonferroni correction across every pair of valid sets (up to 190 pairs for 20 sets), so you can change the reference after viewing the results. A clear leader must beat every other tested set. An interval crossing zero leaves the direction uncertain. A recheck uses a separate sample and a single pair.
 - The intervals measure simulation sampling noise only. The models have not been calibrated against Warmane combat logs. Results depend on the talents, rotation, encounter, gear data and server mechanics.
@@ -68,7 +77,7 @@ Auto uses the equipped character when selecting a profile. Comparisons keep the 
 
 Run `node tests/gems.mjs` for offline import, server and planner checks. The full suite also verifies the built-in cuts against the pinned database, passes an HTML character file through the importer and simulates a proposed gem set for every combat profile.
 
-Run `node tests/sim-smoke.mjs` with Node 22 or newer. This runs offline checks and downloads verified assets for a demo Priest, a three-way Top Gear ranking and 31 real-engine comparisons using class-specific loadouts. Tests cover paired intervals, batch boundaries, buff toggles, signature casts, stat changes, set bonuses, tank damage taken, pet contributions, inactive metas, enchant aliases, invalid gear and agreement between the damage breakdown and totals. Use `SIM_FIGHTS=100 node tests/sim-smoke.mjs` for a longer pass. Set `SIM_FIXTURES` to a directory with the matching lib.wasm, db.json and leftover_db.json to use local copies. Hash verification remains enabled.
+Run `node tests/sim-smoke.mjs` with Node 22 or newer. This runs offline checks and downloads verified assets for a demo Priest, a three-way Top Gear ranking and 31 real-engine comparisons using class-specific loadouts. Tests cover Armory dual specs and glyphs, shield detection, manual Fury selection, the ICC shortcut, paired intervals, batch boundaries, buff toggles, signature casts, stat changes, set bonuses, tank damage taken, pet contributions, inactive metas, enchant aliases, invalid gear and agreement between the damage breakdown and totals. Use `SIM_FIGHTS=100 node tests/sim-smoke.mjs` for a longer pass. Set `SIM_FIXTURES` to a directory with the matching lib.wasm, db.json and leftover_db.json to use local copies. Hash verification remains enabled.
 
 To reproduce the gem weights for Marksmanship, run `SIM_GEM_WEIGHTS='^hunter:mm$' node tests/sim-smoke.mjs`. Set `SIM_GEM_WEIGHTS='.'` to print all DPS profiles. The reference runs vary one stat at a time on the test loadouts with 1,000 fights per point, seed 20261207, 120 seconds, ICC 30%, an undead target, Bloodlust and potions. The weights use 1 EP per point of attack power or spell power.
 
@@ -87,6 +96,8 @@ With the same Marksmanship setup and just 100 fights per set, add the normal ver
 ## Deployment and sources
 
 Serve the repository root over HTTPS or localhost. GitHub Pages can serve the root of main. The offline shell and saved characters use browser storage. Initial combat use needs network access to the pinned engine and data. Direct Armory requests from static sites and fallback tooltip lookups depend on cross-origin permissions. The portable HTML export includes the importer, local estimate, gem planner and library. Combat simulation requires the additional scripts and worker.
+
+The talent rank limits come from the [pinned Wrath talent trees](https://github.com/Poli93/wotlk/tree/563e4a08cb15729f1fdcbcf68e6d68224553bfef/ui/core/talents/trees). The 345 glyph spell-to-item mappings come from the same simulator release’s [glyphIds table](https://github.com/Poli93/poli93.github.io/blob/a0d6d66aea7e7110b4a8c291b6da336808765a6c/wotlk/assets/database/db.json).
 
 The 617 numeric enchantment-to-gem mappings in `sim-import.js` were cross-checked against the 3.3.5a SpellItemEnchantment records in [Kaev/AzerothcoreDBCToSQL](https://github.com/Kaev/AzerothcoreDBCToSQL/blob/ef28c4205b329e11cc1327e8d817dbfa967a6797/SpellItemEnchantment.sql) and [madmax765/dbcsql](https://github.com/madmax765/dbcsql/blob/5c84f97d40273d891d9ac8f7b6c9d9635e8ebe03/SpellitemEnchantmentDBC.sql). The simulator's database determines which gem IDs it can model.
 

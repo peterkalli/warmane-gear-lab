@@ -26,7 +26,7 @@ export async function makePlanner(){
    section('function gemModel(','function gemTile('),
    section('function simItem(','function poolKey('),
    section('const demoCharacter=',"$('demo').onclick"),
-   section('function simRace(profile)','function simEquipment(')
+   section('function simRace(profile)','window.gearLabPlayerSpec=')
  ].join('\n');
  const fetchData=async (url,options)=>{
    if(!process.env.SIM_FIXTURES)return fetch(url,options);
@@ -60,6 +60,12 @@ export async function makePlanner(){
      profileLoad(clone(profile));
    }
    return {verifiedDatabase,statObject,readJsonFile,loadCharacter,demoCharacter,
+    snapshot(data,profile,{manual,offhand}={}){
+     load(data,profile);
+     if(manual)state.profile.dpsSpec=manual;
+     if(offhand!==undefined)state.candidate[15]=offhand;
+     return simInputs();
+    },
     totals(data,profile){
      load(data,profile);
      return sumGear(state.candidate);
@@ -67,7 +73,7 @@ export async function makePlanner(){
     plan(data,profile,context,controls){
      load(data,profile,controls);
      const before=clone(state.candidate);
-     const result=makeGemPlan(context);
+     const result=makeGemPlan({profile:GearRules.presetFor(simInputs()),...context});
      return {...result,original:before,candidate:state.candidate,
        before:sumGear(before),after:sumGear(result.gear),equipment:simSet(result.gear),
        issues:gemIssues(result.gear),spec:activeSpec()?.id};
@@ -89,6 +95,8 @@ export async function makePlanner(){
  const plan=(profile,context,controls={})=>make.plan(data,profile,context,controls);
  return Object.assign(plan,{sample:make.demoCharacter,readFile:make.readJsonFile,loadCharacter:make.loadCharacter,
    offline:(profile,context)=>make.plan(null,profile,context,{}),
+   snapshot:(profile,overrides)=>make.snapshot(data,profile,overrides),
+   offlineSnapshot:(profile,overrides)=>make.snapshot(null,profile,overrides),
    totals:profile=>make.totals(data,profile)});
 }
 

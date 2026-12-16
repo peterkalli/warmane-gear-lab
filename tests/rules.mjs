@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import '../sim-rules.js';
+import '../sim-import.js';
 const r=GearRules;
 const [html,presets,loadouts]=await Promise.all(['../index.html','../sim-presets.json','loadouts.json'].map(async path=>{
  const text=await readFile(new URL(path,import.meta.url),'utf8');
@@ -22,6 +23,14 @@ for(const match of controller.matchAll(/\$\("([^"]+)"\)/g)){
  assert.ok(html.includes('id="'+match[1]+'"'),'missing simulator control '+match[1]);
 }
 console.log('PASS: simulator scripts, worker, offline cache and UI controls agree');
+for(const item of [{weaponType:7},{weapon_type:'WeaponTypeShield'},{inventoryType:'14'},{equipLoc:'INVTYPE_SHIELD'}])
+ assert.equal(r.isShield(item),true);
+for(const item of [null,{type:14},{handType:3},{weaponType:5},{weaponType:9,handType:4}])
+ assert.equal(r.isShield(item),false);
+assert.match(r.offHandWarning('warrior:fury',{id:51909,weaponType:7}),/no off-hand attacks/);
+assert.match(r.offHandWarning('warrior:fury',null),/no off-hand weapon/);
+assert.equal(r.offHandWarning('warrior:fury',{id:50730,weaponType:9}),'');
+assert.equal(r.offHandWarning('shaman:elemental',{id:1,weaponType:7}),'');
 const trees={
  deathknight:['Blood','Frost','Unholy'],druid:['Balance','Feral Combat','Restoration'],
  hunter:['Beast Mastery','Marksmanship','Survival'],mage:['Arcane','Fire','Frost'],
@@ -32,9 +41,15 @@ const trees={
 for(const [key,preset] of Object.entries(presets.presets)){
  const [classKey]=key.split(':'),player=preset.player;
  assert.equal(r.classes[classKey],player.class);
+ const {talentsString}=player;
+ const points=Array.from({length:3},(_,i)=>[...(talentsString.split('-')[i]||'')].reduce((n,c)=>n+Number(c),0));
+ const armoryBuild=GearImport.buildFor({class:classKey,talents:[{points,talentsString}]},r.talentTree(talentsString));
+ assert.equal(armoryBuild?.talentsString,talentsString,'Armory layout for '+key);
  const spec=player.feralTankDruid?'Feral Tank':trees[classKey][r.talentTree(player.talentsString)];
  const input={classKey,spec,player,equipped:{items:loadouts[key].items}};
  assert.equal(r.presetFor(input),key,'automatic selection for '+key);
+ if(key==='rogue:combatcqc'||key==='mage:frostfire')
+   assert.equal(r.presetFor({...input,player:null,armoryBuild}),key,'Armory rotation for '+key);
  assert.ok(html.includes('value="'+key+'"'),'missing selector for '+key);
  assert.ok(!Object.values(player.glyphs).some(id=>[204385,206580,206953].includes(id)));
 }
