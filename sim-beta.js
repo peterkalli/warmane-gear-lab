@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD="simdb-6";
+const BUILD="simdb-7";
 if(!$("simBeta"))return;
 if(!globalThis.GearRules||!globalThis.GearComparison){$("simBetaStatus").textContent="Simulation rules unavailable. Reload the online app.";return;}
 const {classes,races,professions,enumValue,presetFor,configureEncounter}=GearRules;
@@ -13,7 +13,7 @@ const controls=["simBetaPreset","simBetaIterations","simBetaDuration","simEnviro
   "simHeroicPresence","simConsumes","simReaction","simProf1","simProf2","simSeeds","simCustomSeed"];
 const fixedInExport=new Set(["simEnvironment","simTarget","simLust","simHeroicPresence","simConsumes","simReaction","simProf1","simProf2"]);
 let template=null,worker=null,serial=0,timeout=null,loaded=null,lastSignature=null,busy=false,lastCharacter=null;
-let inFlight=null,fileSequence=0;
+let inFlight=null,fileSequence=0,checkingGems=false;
 const cache=new Map();
 function status(t,error=false){
  $("simBetaStatus").textContent=t;
@@ -41,7 +41,8 @@ function getSnapshot(pool=false){
 function signature(s){
  const pool=Object.entries(s.pool||{}).map(([slot,rows])=>[slot,rows.map(i=>[i?.id,i?.gems,i?.enchant])]);
  return JSON.stringify([s.name,s.realm,s.classKey,s.race,s.spec,s.level,s.professions,s.manualSpec,s.player,s.full,s.topGearOff,pool,
-   s.equipped,s.candidate,controls.map(id=>$(id).type==="checkbox"?$(id).checked:$(id).value)]);
+   s.equipped,s.candidate,checkingGems?window.gearLabGemProposal?.():null,
+   controls.map(id=>$(id).type==="checkbox"?$(id).checked:$(id).value)]);
 }
 function terminate(){
  if(worker)worker.terminate();
@@ -59,6 +60,7 @@ function syncControls(){
  for(const id of controls)$(id).disabled=busy||!!(external&&fixedInExport.has(id))||
    (solo&&(id==="simHeroicPresence"||id==="simLust"&&!personalLust));
  $("simBetaRun").disabled=$("simPool").disabled=$("runChoices").disabled=$("simBetaFile").disabled=busy;
+ $("simGemCheck").disabled=$("applyGemPlan").disabled=$("undoGemPlan").disabled=busy;
  for(const id of ["simReference","simInspect","simRecheck","simRecheckFights"])$(id).disabled=busy;
  $("simRecheck").hidden=busy&&!!lastSignature;
  $("simCancelRecheck").hidden=$("simRecheckProgress").hidden=!busy||!lastSignature;
@@ -76,6 +78,7 @@ function syncControls(){
    if(!external&&s.assumed&&chosen==="auto")text+=" · verify assumed spec";
  }
  $("simBetaSetup").textContent=text;
+ window.gearLabRefreshGems?.();
 }
 function stop(){
  serial++;busy=false;inFlight=null;
@@ -88,6 +91,7 @@ function invalidate(){
  try{now=signature(getSnapshot(true));}catch(_){now=null;}
  if((inFlight&&inFlight!==now)||(lastSignature&&lastSignature!==now)){
    if(busy)stop();
+   clearGemVerdict();
    $("simBetaResults").hidden=true;
    lastSignature=null;
    status("Gear or settings changed. Run a new comparison.");
@@ -99,6 +103,7 @@ function syncCharacter(){
  const key=JSON.stringify([s.name,s.realm,s.classKey,s.race,s.spec,s.professions,s.player?.talentsString]);
  if(key!==lastCharacter){
    if(busy)stop();
+   clearGemVerdict();
    fileSequence++;
    template=null;$("simBetaFile").value="";$("simBetaPreset").value="auto";
    const prof=importedProfessions(s);
@@ -125,6 +130,7 @@ $("simBetaFile").addEventListener("change",async e=>{
   if(ticket!==fileSequence||busy)return;
   requestFromTemplate(x);
   template=x;$("simBetaPreset").value="custom";
+  clearGemVerdict();
   $("simBetaResults").hidden=true;lastSignature=null;
   syncControls();status("Loaded "+file.name+". Check the rotation and talents before running.");
  }catch(error){status(error.message,true);}
@@ -143,6 +149,32 @@ function selectedOptions(){
   professions:[$("simProf1"),$("simProf2")].map(x=>Number(x.value)).filter(Boolean)
  };
 }
+window.gearLabGemContext=()=>{
+ const s=window.gearLabSimInputs?.(),choice=$("simBetaPreset").value;
+ if(!s)return null;
+ const source=choice==="custom"?template:useFull(s)?s.full:null;
+ if(choice==="custom"&&!source)throw Error("Import a simulator settings file or select a build first.");
+ if(source){
+   const {raid}=requestFromTemplate(source),party=raid.parties[0],player=party.players[0];
+   if(enumValue(player.class,classes,"class")!==classes[s.classKey])throw Error("Simulation class does not match the character.");
+   const race=enumValue(player.race,races,"race"),knownRace=enumValue(s.race,races,"race");
+   if(knownRace&&race&&knownRace!==race)throw Error("Simulation race does not match the character.");
+   const spec=player.talentsString?window.gearLabPlayerSpec(player):s.spec;
+   const debuff=raid.debuffs?.misery||[2,"TristateEffectImproved"].includes(raid.debuffs?.faerieFire);
+   return {profile:presetFor({...s,player,spec}),race,professions:[player.profession1,player.profession2]
+     .map(v=>enumValue(v,professions,"profession")).filter(Boolean),
+     talents:player.talentsString,glyphs:player.glyphs,spellDebuff:debuff?3:0,
+     vengeance:!player.retributionPaladin?.options?.seal,
+     heroicPresence:!!party.buffs?.heroicPresence,raid:!!raid.buffs&&Object.values(raid.buffs).some(Boolean),
+     icc:!!raid.buffs?.strengthOfWrynn,external:true};
+ }
+ const opts=selectedOptions();
+ const player=choice==="auto"&&!s.manualSpec&&s.player?.talentsString?s.player:null;
+ return {profile:choice==="auto"?presetFor(s):choice,professions:opts.professions,
+   talents:player?.talentsString,glyphs:player?.glyphs,vengeance:!player?.retributionPaladin?.options?.seal,
+   heroicPresence:opts.environment!=="solo"&&opts.heroicPresence,
+   raid:opts.environment!=="solo",icc:opts.environment==="icc"};
+};
 async function requestFor(s){
  const choice=$("simBetaPreset").value;
  let req,label;
@@ -211,11 +243,26 @@ async function requestFor(s){
 }
 function randomSeed(){return 1+crypto.getRandomValues(new Uint32Array(1))[0];}
 const signed=n=>Math.abs(n)<.005?"0.00":(n>0?"+":"")+n.toFixed(2);
+function clearGemVerdict(){
+ $("gemVerdict").hidden=true;
+ $("applyGemPlan").textContent="Apply gems to Candidate";
+}
+function showGemVerdict(ci,iterations){
+ const note=$("gemVerdict");
+ const message=ci.high<0?"Keep your current gems for this encounter.":
+   ci.low>0?"The proposed gems improved simulated DPS.":
+   "No clear DPS improvement. Consider keeping your gems.";
+ note.textContent=message+" "+signed(ci.mean)+" DPS · 95% interval "+intervalText(ci)+
+   " · "+fmt(iterations)+" fights per set.";
+ note.style.color=ci.low>0?"var(--green)":ci.high<0?"var(--red)":"var(--gold)";
+ note.hidden=false;
+ if(ci.high<0)$("applyGemPlan").textContent="Apply anyway to Candidate";
+}
 function present(rows,setup,s,pool,sig,excluded){
  const {ranked,comparisons,interval,close}=rankSets(rows,setup.iterations);
  const equipped=rows[0],leader=ranked[0];
  const rank=row=>"#"+(ranked.indexOf(row)+1);
- const name=row=>pool?rank(row)+(row===equipped?" Equipped":""):row===equipped?"Equipped":"Candidate";
+ const name=row=>pool?rank(row)+(row===equipped?" Equipped":""):row.label||(row===equipped?"Equipped":"Candidate");
  const reference=$("simReference"),inspect=$("simInspect"),ranking=$("simRanking");
  $("simBetaResultLabel").textContent=[s.name,setup.label,fmt(setup.iterations)+" fights/set",setup.duration+" s","seed "+setup.seed].join(" · ");
  $("simPair").hidden=!pool;
@@ -242,6 +289,7 @@ function present(rows,setup,s,pool,sig,excluded){
      " · Approx. 95% interval "+intervalText(ci)+" DPS. Sampling noise only"+
      (comparisons>1?" (adjusted for all "+comparisons+" pairs).":".");
    showAudit(a,b,name(base),name(selected));
+   if(checkingGems)showGemVerdict(ci,setup.iterations);
    if(pool){
      reference.value=ranked.indexOf(base);
      inspect.value=ranked.indexOf(selected);
@@ -434,10 +482,10 @@ function presentRecheck(rows,setup){
 }
 // Run sequential batches with disjoint seed ranges. A subsequent comparison
 // can reuse exact matching batches, including the equipped baseline.
-async function run(pool,recheck=null){
+async function run(pool,recheck=null,gems=false){
  syncCharacter();if(busy)return;
  if(recheck&&lastSignature!==recheck.sig)return;
- if(!recheck){$("simBetaResults").hidden=true;lastSignature=null;}
+ if(!recheck){clearGemVerdict();checkingGems=gems;$("simBetaResults").hidden=true;lastSignature=null;}
  busy=true;
  $("simProgress").value=0;
  const generation=++serial;
@@ -450,8 +498,12 @@ async function run(pool,recheck=null){
    const setup=recheck?recheck.setup:await requestFor(s);if(serial!==generation)return;
    const valid=[],excluded=[];
    const canDual=GearRules.hasTitansGrip(setup.req.raid.parties[0].players[0]);
-   const rows=recheck?recheck.pair:pool?window.gearLabPool(excluded,canDual):[{equipment:s.equipped},{equipment:s.candidate}];
-   if(rows.length<2||(!recheck&&JSON.stringify(rows[0].equipment)!==JSON.stringify(s.equipped)))
+   const proposal=gems&&window.gearLabGemProposal();
+   if(gems&&!proposal)throw Error("Refresh the gem recommendations first.");
+   const rows=recheck?recheck.pair:pool?window.gearLabPool(excluded,canDual):
+     gems?[{equipment:s.candidate,label:"Current Candidate"},{equipment:proposal,label:"Recommended gems"}]:
+       [{equipment:s.equipped},{equipment:s.candidate}];
+   if(rows.length<2||(pool&&JSON.stringify(rows[0].equipment)!==JSON.stringify(s.equipped)))
      throw Error(excluded[0]||"Check equipped gear and choose at least one valid alternative.");
    status("Preparing "+rows.length+" gear sets…");
    if(!window.Worker||!window.WebAssembly||!window.isSecureContext)throw Error("A secure browser with WebAssembly and Web Workers is required.");
@@ -527,6 +579,10 @@ async function run(pool,recheck=null){
  }catch(e){if(serial===generation){stop();status(e.message||String(e),true);}}
 }
 $("simBetaRun").addEventListener("click",()=>run(false));
+$("simGemCheck").addEventListener("click",()=>{
+ run(false,null,true);
+ $("simBetaStatus").scrollIntoView({block:"start"});
+});
 $("simPool").addEventListener("click",()=>run(true));
 $("simBetaCancel").addEventListener("click",()=>{stop();status("Simulation cancelled.");});
 $("simCancelRecheck").addEventListener("click",()=>$("simBetaCancel").click());

@@ -79,11 +79,59 @@
 }
 #simBeta .simWarning{border-left:3px solid var(--gold);padding-left:12px;color:var(--gold)}
 @media(max-width:550px){#simBeta .between{flex-wrap:wrap}#simBeta .simDetail{font-size:12px}}
+#gemSummary:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#gemSummaryText{flex:1 1 270px;color:var(--text);font-variant-numeric:tabular-nums}
+#gems .between{flex-wrap:wrap;gap:12px}
+#gems .field{flex:1 1 auto;min-width:0}
+#gems h2{margin:4px 0}
+#gemPlanStatus{margin:12px 0;overflow-wrap:anywhere}
+#gemVerdict:not([hidden]){margin:12px 0;border-left:3px solid currentColor;padding:8px 12px;background:#16283b}
+#gemPlanBody details{margin-top:14px}
+.gemOverview{background:#16283b;border:1px solid #34516e;border-radius:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px;padding:14px;margin:12px 0}
+.gemOverview strong,.gemOverview small,.gemTile small{display:block}
+.gemOverview small,.gemTile small{color:var(--muted);font-size:12px}
+.gemOverview strong{font-size:17px;font-variant-numeric:tabular-nums}
+.gemNeed{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 16px}
+.gemNeed span{padding:5px 9px;border-radius:6px;border:1px solid #39536e;font-size:13px;background:#142236}
+.gemNeed b{color:var(--blue);margin-right:5px}
+.gemChanges{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 14px;padding:12px 6px;border-bottom:1px solid var(--line);align-items:center;overflow-wrap:anywhere}
+.gemChanges.gemHead{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.gemChanges .recommendation{color:var(--green)}
+.gemTile{min-width:0}
+.gemTile .diamond{display:inline-block;width:10px;height:10px;transform:rotate(45deg);border-radius:2px;margin:0 7px 0 2px;background:var(--gem);border:1px solid #ffffff50}
+.gemTile .gemItem{font-weight:600}
+@media(max-width:680px){
+ #gems .toolbar,#gems .field,#gems select{width:100%;max-width:100%}
+ #gems .field,#gems .actions button{flex:1 1 100%}
+ .gemChanges{grid-template-columns:1fr 1fr;align-items:start;gap:10px}
+ .gemChanges.gemHead{display:none}
+ .gemChanges .gemTile:first-child{grid-column:1/-1}
+ .gemChanges .gemTile:not(:first-child):before{content:attr(data-caption);display:block;color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.8px;margin-bottom:4px}
+}
 </style></head>
 <body><header><div class="brand"><div class="mark">✦</div> Warmane Gear Lab <span class="pill">3.3.5a · Web Preview</span></div><div class="toolbar"><span id="mode" class="pill">WEB / LOCAL WORKSPACE</span><button id="backup">Export workspace</button><button id="restore">Import workspace</button></div></header>
-<div class="wrap"><section class="hero"><div><div class="eyebrow">Wrath of the Lich King / Icecrown</div><h1>Gear → DPS</h1><p>Import a character. Change an item ID. Simulate your loadout against a level 83 boss.</p></div><div class="actions"><button id="demo">Load demo character</button><button id="import" class="primary">Import character</button></div></section>
-<section class="panel"><div class="between"><div><div class="eyebrow">Character workspace</div><div id="identity" class="profile">No character imported</div><p id="source">Load a Warmane Armory or WoWSims export to begin.</p></div><button id="profiles" class="compact">Saved profiles</button></div><div class="toolbar" style="margin-top:12px"><label class="field"><span>Character</span><input id="char" value="" placeholder="Character name"></label><label class="field"><span>Realm</span><select id="realm"><option>Icecrown</option><option>Lordaeron</option><option>Onyxia</option><option>Blackrock</option></select></label><button id="sync" class="primary">Sync Armory</button><button id="api">Open API JSON</button></div><div id="status" class="hint" role="status" aria-live="polite"></div><details id="dbSetup" class="notice" style="margin-top:12px"><summary>Optional: offline item database</summary><h3>Offline database setup <span id="dbReady"></span></h3><p id="dbSetupText">Complete Warmane gear imports use equipment order offline. Import the item database for item stats and alternatives.</p><div class="actions"><a class="pill" href="https://poli93.github.io/wotlk/assets/database/db.json" target="_blank" rel="noopener">1. Open database JSON ↗</a><a href="https://raw.githubusercontent.com/Poli93/poli93.github.io/master/wotlk/assets/database/db.json" target="_blank" rel="noopener">Mirror ↗</a><label class="field"><span>2. Select saved db.json</span><input id="quickDb" type="file" accept=".json,.txt,application/json,text/plain"></label><button id="portable" disabled>Save HTML with embedded database</button></div><p class="hint">On the database tab press Ctrl+S and save as db.json (not an HTML page). Select it here. No server, extensions or cross-origin fetch required. Use the embedded HTML for a portable offline copy.</p></details></section>
-<div class="tabbar" role="navigation"><button data-tab="gear" class="active">Gear Lab</button><button data-tab="library">Item library</button><button data-tab="optimizer">Top Gear</button><button data-tab="settings">Settings</button></div>
+<div class="wrap"><section class="hero"><div><div class="eyebrow">Wrath of the Lich King / Icecrown</div><h1>Gear → DPS</h1><p>Import a character, compare items and plan gems. Check your DPS against a level 83 boss.</p></div><div class="actions"><button id="demo">Load demo character</button><button id="import" class="primary">Import character</button></div></section>
+<section class="panel"><div class="between"><div><div class="eyebrow">Character workspace</div><div id="identity" class="profile">No character imported</div><p id="source">Load a Warmane Armory or WoWSims export to begin.</p></div><button id="profiles" class="compact">Saved profiles</button></div><div class="toolbar" style="margin-top:12px"><label class="field"><span>Character</span><input id="char" value="" placeholder="Character name"></label><label class="field"><span>Realm</span><select id="realm"><option>Icecrown</option><option>Lordaeron</option><option>Onyxia</option><option>Blackrock</option></select></label><button id="sync" class="primary">Sync Armory</button><button id="armoryPage">Open Armory page ↗</button><button id="api" class="compact">Open API JSON</button></div><div id="status" class="hint" role="status" aria-live="polite"></div><div id="gemSummary" hidden><span id="gemSummaryText"></span><button id="showGemPlan" class="compact">Recommended gems</button></div><details id="dbSetup" class="notice" style="margin-top:12px"><summary>Optional: offline item database</summary><h3>Offline database setup <span id="dbReady"></span></h3><p id="dbSetupText">Complete Warmane gear imports use equipment order offline. Import the item database for item stats and alternatives.</p><div class="actions"><a class="pill" href="https://poli93.github.io/wotlk/assets/database/db.json" target="_blank" rel="noopener">1. Open database JSON ↗</a><a href="https://raw.githubusercontent.com/Poli93/poli93.github.io/master/wotlk/assets/database/db.json" target="_blank" rel="noopener">Mirror ↗</a><label class="field"><span>2. Select saved db.json</span><input id="quickDb" type="file" accept=".json,.txt,application/json,text/plain"></label><button id="portable" disabled>Save HTML with embedded database</button></div><p class="hint">On the database tab press Ctrl+S and save as db.json (not an HTML page). Select it here. No server, extensions or cross-origin fetch required. Use the embedded HTML for a portable offline copy.</p></details></section>
+<div class="tabbar" role="navigation"><button data-tab="gear" class="active">Gear Lab</button><button data-tab="gems">Gems</button><button data-tab="library">Item library</button><button data-tab="optimizer">Top Gear</button><button data-tab="settings">Settings</button></div>
+<section id="gems" class="view hidden panel">
+ <div class="between">
+  <div><div class="eyebrow">Candidate · socket planner</div><h2>Recommended gems</h2></div>
+  <div class="toolbar">
+   <label class="field"><span>Sockets to change</span><select id="gemScope"><option value="all">All sockets</option><option value="empty">Empty sockets only</option></select></label>
+   <label class="field"><span>Gem priority</span><select id="gemPriority"><option value="auto">Selected specialization</option><option value="weights">My stat weights</option></select></label>
+  </div>
+ </div>
+ <p class="hint">Starts from Candidate, which matches Equipped on import. Check the specialization and professions under Combat simulation below.</p>
+ <div id="gemPlanStatus" role="status" aria-live="polite"></div>
+ <div id="gemVerdict" role="status" hidden></div>
+ <div class="actions">
+  <button id="simGemCheck" class="primary" hidden>Check DPS before applying</button>
+  <button id="applyGemPlan" hidden>Apply gems to Candidate</button>
+  <button id="undoGemPlan" hidden>Undo gem changes</button>
+  <button id="gemLoadData" hidden>Fetch missing item data</button>
+ </div>
+ <div id="gemPlanBody"></div>
+</section>
 <section id="simBeta" class="panel" style="border-color:#385473">
 <div class="between"><div><div class="eyebrow">Level 80 · WotLK 3.3.5a</div><h2 style="margin:5px 0">Combat simulation</h2></div><span class="pill">Poli93 / WoWSims</span></div>
 <p class="hint">Compare equipment using the same build, encounter and random seeds. The quick estimate below uses a separate model.</p>
@@ -153,8 +201,8 @@
 <h3>Quick ranking</h3><p class="hint">Score selected combinations with stat weights and caps. This estimate skips alternatives with missing stats.</p>
 <button id="optimize">Rank by stat weights</button><div id="optResults"></div></div></section>
 <section id="settings" class="view hidden"><div class="grid"><div class="panel"><h2>Stat weights</h2><p>Enter your own DPS per stat or EP weights. Starter weights are illustrative, not calibrated for any specialization.</p><div class="toolbar" style="margin:12px 0"><select id="preset"><option value="physical">Physical example</option><option value="caster">Caster example</option><option value="hunter">Hunter example</option><option value="tank">Tank example</option><option value="custom">Custom</option></select><button id="loadPreset">Load example</button></div><div id="weightInputs" class="statgrid"></div><div class="actions" style="margin-top:12px"><button id="saveSettings" class="primary">Save settings</button><button data-tab="gear">Back to DPS comparison</button></div></div><div class="panel"><h2>Comparison settings</h2><label class="field"><span>Weight units</span><select id="units"><option value="EP">EP / weighted points</option><option value="DPS">DPS per stat (user supplied)</option></select></label><div class="statgrid" style="margin-top:10px"><label>Measured baseline DPS (optional)<input type="number" id="baseDps" min="0" step="1"></label><label>Physical hit rating cap<input type="number" id="hitCap" min="0"></label><label>Spell hit rating cap<input type="number" id="spellCap" min="0"></label><label>Expertise rating cap<input type="number" id="expCap" min="0"></label><label>Armor penetration cap<input type="number" id="arpCap" min="0"></label><label>Non-gear physical hit rating<input type="number" id="hitOffset"></label><label>Non-gear spell hit rating<input type="number" id="spellOffset"></label><label>Non-gear expertise rating<input type="number" id="expOffset"></label><label>Non-gear armor penetration<input type="number" id="arpOffset"></label></div><div class="notice">The 1400 ArP, 263 physical hit and 214 expertise rating examples assume level 80 against a level 83 boss, without talents/racials. Spell hit example 446. Adjust for your build. Caps only affect scoring for these four stats; no proc, rotation, set-bonus or encounter modeling.</div></div></div></section>
-<footer>Combat build simdb-6 · Independent web / offline tool · not affiliated with Warmane, Blizzard or Munigan. <a href="https://github.com/Poli93/wotlk" target="_blank" rel="noopener">Poli93 / WoWSims</a> · <a href="https://github.com/munigan/munigan" target="_blank" rel="noopener">Munigan reference</a> · Your local data stays on this device except explicit Armory sync and item-ID lookups. Combat simulation and quick estimates use separate models.<div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:32px;font-weight:600;">Φτιαγμένο για τον φίλο μου, του οποίου το Intelligence παραμένει στο 0 παρά το full BiS gear.</div></footer></div>
-<dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="modalBody"></div></dialog><script type="application/json" id="embeddedLibrary">null</script><script src="./sim-rules.js?v=simdb-6"></script><script>
+<footer>Combat build simdb-7 · Independent web / offline tool · not affiliated with Warmane, Blizzard or Munigan. <a href="https://github.com/Poli93/wotlk" target="_blank" rel="noopener">Poli93 / WoWSims</a> · <a href="https://github.com/munigan/munigan" target="_blank" rel="noopener">Munigan reference</a> · Your local data stays on this device except explicit Armory sync and item-ID lookups. Combat simulation and quick estimates use separate models.<div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:32px;font-weight:600;">Φτιαγμένο για τον φίλο μου, του οποίου το Intelligence παραμένει στο 0 παρά το full BiS gear.</div></footer></div>
+<dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="modalBody"></div></dialog><script type="application/json" id="embeddedLibrary">null</script><script src="./sim-rules.js?v=simdb-7"></script><script src="./sim-import.js?v=simdb-7"></script><script src="./sim-gems.js?v=simdb-7"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), num=v=>Number.isFinite(Number(v))?Number(v):0, fmt=v=>num(v).toLocaleString('en-US',{maximumFractionDigits:2}), delta=v=>(v>0?'+':'')+fmt(v), clone=x=>JSON.parse(JSON.stringify(x));
 const slots=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Finger 1','Finger 2','Trinket 1','Trinket 2','Main hand','Off hand','Ranged'];
@@ -192,14 +240,28 @@ Object.assign(verifiedItems,{
 });
 const exactItemIcons=Object.freeze({"50661":"inv_helmet_156","50182":"inv_jewelcrafting_crimsonspinel_02","50724":"inv_jewelcrafting_crimsonspinel_02","51175":"inv_shoulder_119","50468":"inv_misc_cape_16","51176":"inv_chest_cloth_80","50032":"inv_bracer_47","51179":"inv_gauntlets_92","50997":"inv_belt_68","51177":"inv_pants_cloth_35","49893":"inv_boots_cloth_26","53490":"item_icecrownringb","49990":"inv_jewelry_ring_ahnqiraj_05","50366":"inv_jewelry_trinket_02","47041":"achievement_dungeon_ulduar77_25man","51803":"inv_weapon_shortblade_101","50423":"inv_offhand_zulaman_d_02","50033":"inv_wand_35"});
 const socketSeeds={50661:[[1,4],{sp:9}],51175:[[4],{sp:5}],51176:[[2,4],{sp:7}],51179:[[3],{sp:5}],51177:[[3,4],{sp:7}],50032:[[3],{sp:5}],50997:[[3,2],{sp:7}],50366:[[],{}],47041:[[],{}],50468:[[3],{sp:5}],49893:[[4,4],{sp:7}],53490:[[2],{sp:5}],49990:[[4],{sp:5}],51803:[[],{}],50423:[[],{}],50033:[[],{}]};
-// WotLK gem catalog. Colors use the WoWSims GemColor enum, not socket masks.
-const gemCatalog=Object.fromEntries([
- [40111,'Bold Cardinal Ruby',2,{str:20}], [40112,'Delicate Cardinal Ruby',2,{agi:20}], [40113,'Runed Cardinal Ruby',2,{sp:23}], [40114,'Bright Cardinal Ruby',2,{ap:40}], [40115,'Subtle Cardinal Ruby',2,{dodge:20}], [40116,'Flashing Cardinal Ruby',2,{parry:20}], [40117,'Fractured Cardinal Ruby',2,{arp:20}], [40118,'Precise Cardinal Ruby',2,{expertise:20}],
- [40119,'Solid Majestic Zircon',3,{sta:30}], [40120,'Sparkling Majestic Zircon',3,{spi:20}], [40121,'Lustrous Majestic Zircon',3,{mp5:10}], [40122,'Stormy Majestic Zircon',3,{spellPen:25}], [40123,"Brilliant King's Amber",4,{int:20}], [40124,"Smooth King's Amber",4,{crit:20}], [40125,"Rigid King's Amber",4,{hit:20}], [40126,"Thick King's Amber",4,{defense:20}], [40127,"Mystic King's Amber",4,{resilience:20}], [40128,"Quick King's Amber",4,{haste:20}],
- [40129,'Sovereign Dreadstone',7,{str:10,sta:15}], [40130,'Shifting Dreadstone',7,{agi:10,sta:15}], [40132,'Glowing Dreadstone',7,{sp:12,sta:15}], [40133,'Purified Dreadstone',7,{sp:12,spi:10}], [40142,'Inscribed Ametrine',6,{str:10,crit:10}], [40147,'Deadly Ametrine',6,{agi:10,crit:10}], [40155,'Reckless Ametrine',6,{sp:12,haste:10}], [40162,'Accurate Ametrine',6,{expertise:10,hit:10}],
- [49110,'Nightmare Tear',8,{str:10,agi:10,sta:10,int:10,spi:10}], [41285,'Chaotic Skyflare Diamond',1,{crit:21}], [41398,'Relentless Earthsiege Diamond',1,{agi:21}]
-].map(([id,name,color,stats])=>[id,{id,name,color,stats:dualGemStats(stats),source:'WotLK 3.3.5a gem catalog'}]));
-function seedGems(){for(const [id,g] of Object.entries(gemCatalog))if(!state.gems[id]?.stats)state.gems[id]=g;for(const [id,[gemSockets,socketBonus]] of Object.entries(socketSeeds)){if(state.db[id]&&!state.db[id].gemSockets){state.db[id].gemSockets=gemSockets;state.db[id].socketBonus=socketBonus;}}}
+const gemCatalog=GearGems.catalog;
+// Offline definitions for the demo links, from the pinned Poli93 db.json.
+const demoEnchants=[
+ {"effectId":2332,"spellId":60767,"itemId":44498,"type":6,"name":"Superior Spellpower","stats":{"sp":30}},
+ {"effectId":3232,"spellId":47901,"itemId":44491,"type":10,"name":"Tuskarr's Vitality","stats":{"sta":15}},
+ {"effectId":3246,"spellId":44592,"type":7,"name":"Exceptional Spellpower","stats":{"sp":28}},
+ {"effectId":3719,"spellId":55631,"itemId":41602,"type":9,"name":"Brilliant Spellthread","stats":{"spi":20,"sp":50}},
+ {"effectId":3722,"spellId":55642,"type":4,"name":"Lightweave Embroidery","requiredProfession":11,"stats":{}},
+ {"effectId":3820,"spellId":59970,"itemId":44877,"type":1,"name":"Arcanum of Burning Mysteries","stats":{"sp":30,"spellCrit":20,"crit":20}},
+ {"effectId":3832,"spellId":60692,"itemId":44489,"type":5,"name":"Powerful Stats","stats":{"str":10,"agi":10,"sta":10,"int":10,"spi":10}},
+ {"effectId":3834,"spellId":60714,"itemId":44487,"type":13,"name":"Mighty Spellpower","stats":{"sp":63}},
+ {"effectId":3838,"spellId":61120,"type":3,"name":"Master's Inscription of the Storm","requiredProfession":6,"stats":{"sp":70,"spellCrit":15,"crit":15}}
+];
+function seedGems(){
+ for(const [id,g] of Object.entries(gemCatalog))if(!state.gems[id]?.stats)state.gems[id]=g;
+ for(const [id,[gemSockets,socketBonus]] of Object.entries(socketSeeds)){
+  if(state.db[id]&&!state.db[id].gemSockets){state.db[id].gemSockets=gemSockets;state.db[id].socketBonus=socketBonus;}
+ }
+ for(const row of demoEnchants){
+  if(!state.enchants.some(e=>e.effectId===row.effectId&&e.type===row.type))state.enchants.push(row);
+ }
+}
 function seedVerified(){for(const [id,r] of Object.entries(verifiedItems)){const d=state.db[id];if(!d||d.stats==null||!possible(d).length)state.db[id]={...d,...r};if(exactItemIcons[id])state.db[id].icon=exactItemIcons[id];if(!d?.manualStats&&!d?.statsIncludeEnhancements&&!Array.isArray(d?.stats)&&[49981,50733,50452,50633,50421,51822].includes(+id)){state.db[id]={...state.db[id],...r}; for(const gear of [state.base,state.candidate,state.unassigned,...Object.values(state.profiles).flatMap(p=>[p.base||[],p.candidate||[],p.unassigned||[]])])for(const it of gear){if(it?.id===+id&&!it.statsIncludeEnhancements&&!it.manualStats){for(const k of ["stats","weaponDamageMin","weaponDamageMax","weaponSpeed","ilvl","inventoryType","gemSockets","socketBonus"])if(r[k]!=null)it[k]=clone(r[k]);}}}}seedCanonicalWeapons();seedGems();}
 function seedCanonicalWeapons(){for(const [id,r] of Object.entries(canonicalWeapons)){const d=state.db[id]||{id:Number(id)};state.db[id]=canonicalWeaponRecord(d,canonicalWeapons);}const repair=gear=>{for(let i=0;i<(gear||[]).length;i++){const it=gear[i];if(it)gear[i]=canonicalWeaponRecord(it,canonicalWeapons);}};const repairPool=pool=>{for(const gear of Object.values(pool||{}))repair(gear);};repair(state.base);repair(state.candidate);repair(state.unassigned);repairPool(state.pool);for(const p of Object.values(state.profiles)){repair(p.base);repair(p.candidate);repair(p.unassigned);repairPool(p.pool);}}
 let idb=null,storageDirty=false;
@@ -213,29 +275,43 @@ function statObject(s){const o={};if(Array.isArray(s)){keys.forEach((k,i)=>{if(n
  // the ranged-only increment. Normalize each source before summing gear.
  if(o.ap&&o.rap)o.rap=Math.max(0,o.rap-o.ap);
  }else if(s&&typeof s==='object'){const alias={strength:'str',agility:'agi',stamina:'sta',intellect:'int',spirit:'spi',spellpower:'sp',attackpower:'ap',rangedattackpower:'rap',armorpenetration:'arp',armorpenetrationrating:'arp',hitrating:'hit',meelehit:'hit',meleehit:'hit',meleehitrating:'hit',rangedhit:'hit',rangedhitrating:'hit',spellhitrating:'spellHit',critrating:'crit',criticalstrikerating:'crit',criticalstrike:'crit',dodgerating:'dodge',parryrating:'parry',resiliencerating:'resilience',blockrating:'block',meleecrit:'crit',meleecritrating:'crit',rangedcrit:'crit',rangedcritrating:'crit',spellcritrating:'spellCrit',hasterating:'haste',meleehaste:'haste',meleehasterating:'haste',rangedhaste:'haste',rangedhasterating:'haste',spellhasterating:'spellHaste',expertiserating:'expertise',defenserating:'defense'};for(const [k,v] of Object.entries(s)){const clean=k.replace(/[^a-zA-Z0-9]/g,'').toLowerCase();const found=shown.find(x=>x.toLowerCase()===clean)||alias[clean];if(found&&Number.isFinite(Number(v)))o[found]=num(v);}}return o;}
-function idOf(x){if(x==null)return 0;if(typeof x==='object'){for(const k of ['id','itemId','item_id','itemID','itemid','item','effectId','effect_id','gemId','gem_id','gem','enchantId','enchant_id','link','itemLink','item_link']){const v=x[k];if(v!=null&&v!==x){const id=idOf(v);if(id)return id;}}return 0;}if(typeof x==='number'||typeof x==='string'){const v=String(x).trim();const m=v.match(/(?:item[:=]|\/item\/)(\d+)/i);const n=m?Number(m[1]):/^#?\d+$/.test(v)?Number(v.replace(/^#/,'')):0;return Number.isSafeInteger(n)&&n>0?n:0;}return 0;}
+function idOf(x){return GearImport.idOf(x);}
 const wowZero=[0,1,2,-2,4,7,8,9,5,6,10,11,12,13,3,14,15,16,-2];
 function slotOf(x){let s=x?.slot??x?.slotName??x?.slot_name??x?.equipmentSlot??x?.equipment_slot??x?.slotId??x?.slot_id??x?.inventorySlot;if(s&&typeof s==='object')s=s.name??s.type??s.id;if(typeof s==='string'&&!/^\d+$/.test(s)){let raw=s.toLowerCase().replace(/[^a-z0-9]/g,'');if(raw==='finger0slot')return 10;if(raw==='finger1slot')return 11;if(raw==='trinket0slot')return 12;if(raw==='trinket1slot')return 13;let a=raw.replace(/^(itemslot|equipmentslot)/,'').replace(/slot$/,'');return ({head:0,neck:1,shoulder:2,shoulders:2,back:3,cloak:3,chest:4,robe:4,wrist:5,wrists:5,hands:6,hand:6,gloves:6,waist:7,belt:7,legs:8,feet:9,boots:9,finger0:10,finger1:10,ring1:10,finger2:11,ring2:11,trinket0:12,trinket1:12,trinket2:13,mainhand:14,weaponmainhand:14,offhand:15,secondaryhand:15,weaponoffhand:15,ranged:16,relic:16,shirt:-2,body:-2,tabard:-2})[a]??-1;}if(s!==undefined&&s!==null&&/^\d+$/.test(String(s))&&x._slotScheme){const n=Number(s);return (x._slotScheme==='wow0'?wowZero[n]:x._slotScheme==='wow1'?wowZero[n-1]:x._slotScheme==='sim0'? (n<17?n:undefined):undefined)??-1;}return -1;}
 function invOptions(x){let v=x?.inventoryType??x?.inventory_type??x?.inventorytype??x?.equipLoc??x?.equip_loc??x?.inventoryTypeName;if(v===undefined||v===null)return null;let n=String(v).toLowerCase().replace(/^invtype_/, '').replace(/[^a-z0-9]/g,'');const types={head:1,neck:2,shoulder:3,body:4,chest:5,waist:6,legs:7,feet:8,wrist:9,hand:10,hands:10,finger:11,trinket:12,weapon:13,shield:14,ranged:15,cloak:16,back:16,'2hweapon':17,tabard:19,robe:20,weaponmainhand:21,weaponoffhand:22,holdable:23,thrown:25,rangedright:26,relic:28};const k=types[n]??Number(n);return ({1:[0],2:[1],3:[2],4:[],5:[4],6:[7],7:[8],8:[9],9:[5],10:[6],11:[10,11],12:[12,13],13:[14,15],14:[15],15:[16],16:[3],17:[14],19:[],20:[4],21:[14],22:[15],23:[15],25:[16],26:[16],28:[16]})[k]??null;}
 function typeOf(x){let t=x?.type;if(typeof t==='string'&&!/^\d+$/.test(t)){return ['Unknown','Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Finger','Trinket','Weapon','Ranged'].findIndex(k=>('itemtype'+k).toLowerCase()===t.toLowerCase()||k.toLowerCase()===t.toLowerCase());}return num(t);}
 function possible(x){if(!x)return []; const inv=invOptions(x);if(inv!==null)return inv; const t=typeOf(x),h=x.handType??x.hand_type; if(t>=1&&t<=10)return[t-1];if(t===11)return[10,11];if(t===12)return[12,13];if(t===13){const hh=String(h??'').toLowerCase();return hh==='3'||hh.includes('offhand')?[15]:hh==='1'||hh==='4'||hh.includes('mainhand')||hh.includes('twohand')?[14]:[14,15];}if(t===14)return[16];const s=slotOf(x);return s>=0?[s]:[];}
-function itemRecord(x){if(!x||!idOf(x))return null;if(typeof x!=='object')x={id:idOf(x)};if(x.item&&typeof x.item==='object')x={...x.item,...x};let gems=x.gems??x.gemIds??x.gem_ids??x.gem??[x.gem1??0,x.gem2??0,x.gem3??0,x.gem4??0];if(typeof gems==='string')gems=gems.split(/[,;\s]+/);if(!Array.isArray(gems))gems=typeof gems==='object'?Object.values(gems||{}):[gems];let ench=x.enchant??x.enchantId??x.enchant_id??x.enchants??0;if(Array.isArray(ench))ench=ench[0];return {...x,id:idOf(x),name:typeof x.name==='string'?x.name:'',gems:gems.map(idOf).filter((_,i,a)=>i<=a.findLastIndex(Boolean)),enchant:idOf(ench)};}
+function itemRecord(x){return GearImport.itemRecord(x);}
 function enrich(it){if(!it)return null;const d=state.db[it.id]||{};const merged={...d,...it,name:it.name||d.name||'Item #'+it.id,stats:it.stats??d.stats,ilvl:it.ilvl??it.itemLevel??d.ilvl??d.itemLevel,type:d.type??it.type,handType:d.handType??it.handType};return canonicalWeaponRecord(merged,canonicalWeapons);}
 function dualGemStats(raw){const a={...raw};for(const k of ['hit','crit','haste']){const spell='spell'+k[0].toUpperCase()+k.slice(1);if(a[k]!=null&&a[spell]==null)a[spell]=a[k];if(a[spell]!=null&&a[k]==null)a[k]=a[spell];}return a;}
 function gemColor(v){if(v&&typeof v==='object')v=v.color??v.name??v.id;const t=String(v??'').toLowerCase().replace(/^gemcolor/,'').trim();return ({meta:1,red:2,blue:3,yellow:4,green:5,orange:6,purple:7,prismatic:8})[t]||([1,2,3,4,5,6,7,8].includes(+t)?+t:0);}
 const socketNames={1:'Meta',2:'Red',3:'Blue',4:'Yellow',5:'Green',6:'Orange',7:'Purple',8:'Prismatic'};
-function naturalSockets(it){const x=enrich(it)||{};const raw=x.gemSockets??x.gem_sockets??x.sockets??(Array.isArray(x.stats)&&x.type?[]:null);return Array.isArray(raw)?raw.map(gemColor).filter(Boolean):null;}
+function naturalSockets(it){
+ const x=enrich(it)||{};
+ const raw=x.gemSockets??x.gem_sockets??x.sockets??(Array.isArray(x.stats)&&x.type?[]:null);
+ if(!Array.isArray(raw))return null;
+ // Ignore trailing placeholders, never shift an unknown socket onto its neighbour.
+ const colors=raw.slice();
+ while(colors.length&&(colors.at(-1)==null||Number(colors.at(-1))===0))colors.pop();
+ const layout=Array.from(colors,gemColor);
+ return layout.every(c=>[1,2,3,4,8].includes(c))?layout:null;
+}
 function extraSocketCount(it,a){
  if(it?.extraSockets!=null)return Math.max(0,Math.min(3,Math.floor(num(it.extraSockets))));
- const type=typeOf(enrich(it));
- return a&&[6,7,8].includes(type)&&it?.gems?.slice(a.length).some(Boolean)?1:0;
+ // Some Armory and tooltip records have inventoryType but no simulator type.
+ return a&&possible(enrich(it)).some(slot=>[5,6,7].includes(slot))&&it?.gems?.slice(a.length).some(Boolean)?1:0;
 }
 function socketsOf(it){const a=naturalSockets(it);return a===null?null:[...a,...Array(extraSocketCount(it,a)).fill(8)];}
 function gemFits(socket,g){const b=gemColor(g?.color);return !!b&&((socket===1)===(b===1));}
-function gemMatches(socket,g){const b=gemColor(g?.color);return gemFits(socket,g)&&(socket===b||socket===8||b===8||(socket===2&&[6,7].includes(b))||(socket===3&&[5,7].includes(b))||(socket===4&&[5,6].includes(b)));}
+function gemMatches(socket,g){return gemFits(socket,g)&&GearGems.matches(socket,gemColor(g.color));}
 function gemCounts(gear){let c={2:0,3:0,4:0};for(const it of gear){if(!it||it.statsIncludeEnhancements)continue;const sockets=socketsOf(it);for(const [i,id] of (it.gems||[]).entries()){if(sockets&&i>=sockets.length)continue;const g=state.gems[id];if(sockets&&!gemFits(sockets[i],g))continue;for(const color of [2,3,4])if(gemMatches(color,g))c[color]++;}}return c;}
 function metaActive(id,counts){if(!counts)return true;if(globalThis.GearRules)return GearRules.metaActive(id,counts);if(+id===41285)return counts[3]>=2;if(+id===41398)return counts[2]>=1&&counts[3]>=1&&counts[4]>=1;return false;}
-function gemStatsText(g){const stats=statObject(g?.stats);return Object.entries(stats).filter(([k,v])=>v&&(!['spellHit','spellCrit','spellHaste'].includes(k)||!stats[k.slice(5,6).toLowerCase()+k.slice(6)])).map(([k,v])=>`+${v} ${labels[k]||k}`).join(' · ')||'Stats unavailable';}
+function gemStatsText(g){
+ const stats=dualGemStats(statObject(g?.stats));
+ const shared={hit:'Hit rating',crit:'Crit rating',haste:'Haste rating'};
+ return Object.entries(stats).filter(([k,v])=>v&&!['spellHit','spellCrit','spellHaste'].includes(k))
+   .map(([k,v])=>'+'+v+' '+(shared[k]||labels[k]||k)).join(' · ')||'Stats unavailable';
+}
 function socketBonusStats(x){return dualGemStats(statObject(x.socketBonus??x.socket_bonus));}
 function gemBonusMatches(it){const x=enrich(it),s=naturalSockets(it);return !!s?.length&&s.every((color,i)=>gemMatches(color,state.gems[x.gems?.[i]]));}
 function gemIssues(gear){const counts=gemCounts(gear),seen=new Map();let errors=[],meta=[];for(const it of gear){if(!it||it.statsIncludeEnhancements)continue;const s=socketsOf(it);for(const [i,id] of (it.gems||[]).entries()){if(!id)continue;const g=state.gems[id];if(!g)continue;if(s&&(i>=s.length||!gemFits(s[i],g)))errors.push('Gem #'+id+' does not fit '+enrich(it).name);if(+id===49110){seen.set(id,(seen.get(id)||0)+1);if(seen.get(id)>1)errors.push('Nightmare Tear is unique-equipped');}if(gemColor(g.color)===1)meta.push(g.name+': '+(metaActive(id,counts)==null?'activation unknown':metaActive(id,counts)?'active':'inactive'));}}return {errors,meta};}
@@ -285,22 +361,42 @@ function isCosmetic(it){const d=state.db[it.id]||{},name=String(it.name||d.name|
 function assignRecords(rows,base,raw=state.profile?.raw){let pending=[],ignored=0;for(const it of rows){let s=slotOf(it);if(isCosmetic(it)){ignored++;continue;}if(s>=0){if(!base[s])base[s]=it;else pending.push({it,opts:[]});}else pending.push({it,opts:itemOptions(it,raw)});} // Reserve exact and restricted slots before interchangeable slots.
 const sorted=pending.map((p,i)=>({...p,i})).sort((a,b)=>(a.opts.length||99)-(b.opts.length||99)||a.i-b.i);let left=[];for(const p of sorted){const s=p.opts.find(i=>!base[i]);if(s===undefined)left.push(p);else base[s]=p.it;}return {left:left.sort((a,b)=>a.i-b.i).map(p=>p.it),ignored};}
 function resolveUnassigned(){const old=state.base.slice();const raw=state.profile?.raw, ordered=warmaneOrderedSlots(raw);const rows=state.unassigned.map(it=>{if(slotOf(it)!==-1||!ordered)return it;const matches=[...ordered].filter(([i])=>idOf(raw.equipment[i])===it.id);return matches.length===1?{...it,slot:slots[matches[0][1]]}:it;});const {left,ignored}=assignRecords(rows,state.base);state.unassigned=left;for(let i=0;i<17;i++)if(!old[i]&&state.base[i]&&!state.candidate[i])state.candidate[i]=clone(state.base[i]);storeProfile();return ignored;}
-function profileLoad(x,meta={}){if(!x||typeof x!=='object')throw Error('Expected a JSON object');if(x.profile){meta={...x,...meta};x=x.profile;}if(x.data&&typeof x.data==='object'&&!x.equipment&&!x.gear&&!x.player&&!x.items)x=x.data;if(x.error)throw Error('Armory returned an error: '+JSON.stringify(x.error));let list=x.equipment?.items??x.equipment??x.gear?.items??x.gear??x.player?.equipment?.items??x.player?.equipment??x.items;if(!list||typeof list!=='object')throw Error('No equipment found. Import Warmane summary JSON or a WoWSims character export.');const isOrdered=Array.isArray(list)&&list.length===17&&(!!x.gear?.items||!!x.player?.equipment?.items||!!x.equipment?.items||!!x.items||!!x.gear)&&!list.some(r=>r?.item!=null&&r?.id==null);let rows=Array.isArray(list)?list:Object.entries(list).map(([k,v])=>typeof v==='object'&&v?{...v,slot:v.slot??k}:{id:v,slot:k});let items=rows.map(itemRecord);const warmaneOrder=warmaneOrderedSlots(x);let numeric=items.filter(Boolean).map(r=>r.slot??r.slotId??r.slot_id??r.inventorySlot??r.equipmentSlot).filter(v=>v!=null&&/^\d+$/.test(String(v))).map(Number);let scheme=x.slotScheme??x.slot_scheme??(numeric.includes(0)?'wow0':numeric.includes(19)?'wow1':null);if(!['wow0','wow1','sim0'].includes(scheme))scheme=null;let base=Array(17).fill(null),records=[];for(let i=0;i<items.length;i++){let it=items[i];if(!it)continue;if(scheme)it._slotScheme=scheme;if(slotOf(it)===-1){if(warmaneOrder?.has(i))it.slot=slots[warmaneOrder.get(i)];else if(isOrdered)it.slot=slots[i];}records.push(it);}let result=assignRecords(records,base,x),unassigned=result.left;if(!records.length)throw Error('No item IDs found. Expected item, id, itemId, or item link.');const prior=state.profile;if(prior)storeProfile();state.profile={name:x.name||x.character?.name||x.player?.name||$('char').value||'Imported',realm:x.realm??$('realm').value,class:x.class??x.player?.class??'Unknown',race:x.race??x.player?.race??'',level:x.level??'',source:meta.source??'Imported JSON',fetchedAt:meta.fetchedAt??new Date().toISOString(),cached:!!meta.cached,raw:x};if(prior&&!x.player?.talentsString&&prior.name===state.profile.name&&prior.realm===state.profile.realm&&prior.class===state.profile.class)state.profile.dpsSpec=prior.dpsSpec;else{state.settings.calibration=0;state.settings.baseDps=0;if($('calibration'))$('calibration').value=0;}state.base=base;state.candidate=clone(base);state.unassigned=unassigned;state.pool={};optCache=[];storeProfile();save();setTab('gear');status(assignmentSummary()+(result.ignored?' · '+result.ignored+' cosmetic items skipped.':'')+(warmaneOrder?' · Warmane equipment order recognized.':''));}
+function profileLoad(x,meta={}){if(!x||typeof x!=='object')throw Error('Expected a JSON object');if(x.profile){meta={...x,...meta};x=x.profile;}if(x.data&&typeof x.data==='object'&&!x.equipment&&!x.gear&&!x.player&&!x.items)x=x.data;if(x.error)throw Error('Armory returned an error: '+JSON.stringify(x.error));let list=x.equipment?.items??x.equipment??x.gear?.items??x.gear??x.player?.equipment?.items??x.player?.equipment??x.items;if(!list||typeof list!=='object')throw Error('No equipment found. Import Warmane summary JSON or a WoWSims character export.');const isOrdered=Array.isArray(list)&&list.length===17&&(!!x.gear?.items||!!x.player?.equipment?.items||!!x.equipment?.items||!!x.items||!!x.gear)&&!list.some(r=>r?.item!=null&&r?.id==null);let rows=Array.isArray(list)?list:Object.entries(list).map(([k,v])=>typeof v==='object'&&v?{...v,slot:v.slot??k}:{id:v,slot:k});let items=rows.map(itemRecord);const warmaneOrder=warmaneOrderedSlots(x);let numeric=items.filter(Boolean).map(r=>r.slot??r.slotId??r.slot_id??r.inventorySlot??r.equipmentSlot).filter(v=>v!=null&&/^\d+$/.test(String(v))).map(Number);let scheme=x.slotScheme??x.slot_scheme??(numeric.includes(0)?'wow0':numeric.includes(19)?'wow1':null);if(!['wow0','wow1','sim0'].includes(scheme))scheme=null;let base=Array(17).fill(null),records=[];for(let i=0;i<items.length;i++){let it=items[i];if(!it)continue;if(scheme)it._slotScheme=scheme;if(slotOf(it)===-1){if(warmaneOrder?.has(i))it.slot=slots[warmaneOrder.get(i)];else if(isOrdered)it.slot=slots[i];}records.push(it);}let result=assignRecords(records,base,x),unassigned=result.left;if(!records.length)throw Error('No item IDs found. Expected item, id, itemId, or item link.');const prior=state.profile;if(prior)storeProfile();state.profile={name:x.name||x.character?.name||x.player?.name||$('char').value||'Imported',realm:x.realm??$('realm').value,class:x.class??x.player?.class??'Unknown',race:x.race??x.player?.race??'',level:x.level??'',source:meta.source??(x.source==='Warmane Armory · equipment links'?x.source:'Imported JSON'),fetchedAt:meta.fetchedAt??new Date().toISOString(),cached:!!meta.cached,raw:x};if(prior&&!x.player?.talentsString&&prior.name===state.profile.name&&prior.realm===state.profile.realm&&prior.class===state.profile.class)state.profile.dpsSpec=prior.dpsSpec;else{state.settings.calibration=0;state.settings.baseDps=0;if($('calibration'))$('calibration').value=0;}state.base=base;state.candidate=clone(base);state.unassigned=unassigned;state.pool={};optCache=[];storeProfile();save();setTab('gear');status(assignmentSummary()+(result.ignored?' · '+result.ignored+' cosmetic items skipped.':'')+(warmaneOrder?' · Warmane equipment order recognized.':''));}
 function assignmentSummary(){return `Auto-assigned ${state.base.filter(Boolean).length} equipped items · ${state.unassigned.length} unresolved.`;}
 let autoBusy=false;
 async function autoAssign(){if(autoBusy)return;autoBusy=true;try{const ignored=resolveUnassigned();storeProfile();save();render();status(assignmentSummary()+(ignored?' · '+ignored+' cosmetic items skipped.':'')+(state.unassigned.length?' · Item metadata required.':''),state.unassigned.length?'error':'');$('autoNote').textContent=state.unassigned.length?(Object.keys(state.db).length?'The local database does not identify every item, or slots conflict. Remaining IDs are listed below.':'Save db.json from the link above, then select it under Offline database setup. The current character will be assigned automatically, with no re-import.') :'';}finally{autoBusy=false;}}
-function importCharacter(x,meta={}){$('autoNote').textContent='';profileLoad(x,meta);if(state.unassigned.length)void autoAssign();if(navigator.onLine)void hydrateMissing();}
+function importCharacter(x,meta={}){
+ $('autoNote').textContent='';
+ profileLoad(x,meta);
+ // A bare Armory JSON can be followed by Open Armory page or Sync Armory.
+ const {raw}=state.profile;
+ if(raw?.equipment&&raw.name&&raw.realm&&!meta.source?.startsWith('Sample ')){
+  if([...$('realm').options].some(o=>o.value===raw.realm)){
+   $('char').value=raw.name;
+   $('realm').value=raw.realm;
+  }
+ }
+ if(state.unassigned.length)void autoAssign();
+ if(navigator.onLine)void hydrateMissing();
+}
 function storeProfile(){if(state.profile){const k=String(state.profile.name)+' @ '+String(state.profile.realm);state.profiles[k]=clone({profile:state.profile,base:state.base,candidate:state.candidate,unassigned:state.unassigned,pool:state.pool});}}
 function refresh(){optCache=[];storeProfile();save();render();}
 function download(name,x){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(x,null,2)],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function modal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();}
 function closeModal(){$('modal').close();}
 function importFeedback(msg,error=false){const el=$('importFeedback');if(el){el.textContent=msg;el.className=error?'hint danger':'hint';}status(msg,error?'error':'');}
-function parseImport(text){const clean=text.replace(/^\uFEFF/,'').trim();if(!clean)throw Error('No JSON provided. Select a file or paste JSON first.');if(clean.startsWith('<'))throw Error('This is an HTML page, not JSON. Save the API JSON response, not the Armory web page.');try{return JSON.parse(clean);}catch(e){throw Error('Invalid JSON: '+e.message);}}
-function fileControl(){return `<label class="field" style="display:block;margin:12px 0"><span>Select a local JSON file (imports automatically)</span><input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" style="display:block;width:100%;margin-top:5px"></label><p id="importFeedback" class="hint" role="status" aria-live="polite">No file selected.</p>`;}
+function parseImport(text,character=false){
+ const clean=text.replace(/^\uFEFF/,'').trim();
+ if(!clean)throw Error('Choose a file or paste character data first.');
+ if(clean.startsWith('<')&&character)return GearImport.readArmory(clean);
+ try{return JSON.parse(clean);}catch(e){throw Error('Invalid JSON. '+e.message);}
+}
+function fileControl(character=false){
+ return `<label class="field" style="display:block;margin:12px 0"><span>${character?'Character HTML or JSON · optional db.json':'Select a JSON file'}</span><input id="importFile" type="file" accept=".json,.txt,application/json,text/plain${character?',.html,.htm,text/html':''}" style="display:block;width:100%;margin-top:5px"></label><p id="importFeedback" class="hint" role="status" aria-live="polite">No file selected.</p>`;
+}
 function isDatabase(x){let a=Array.isArray(x)?x:x?.items??x?.database?.items;return Array.isArray(a)&&a.some(r=>idOf(r)&&possible(r).length)&&(!!x?.gems||!!x?.enchants||!!x?.database||a.length>100);}
-async function readJsonFile(f){if(f.size>30*1024*1024)throw Error('File limit is 30 MiB.');return parseImport(await f.text());}
-function bindCharacterFiles(){const input=$('importFile');input.multiple=true;input.onchange=async()=>{if(!input.files.length)return;input.disabled=true;try{const data=await Promise.all([...input.files].map(readJsonFile));const databases=data.filter(isDatabase),profiles=data.filter(x=>!isDatabase(x));if(profiles.length>1)throw Error('Select one character JSON and optionally one database JSON.');for(const db of databases)dbLoad(db);if(profiles.length)importCharacter(profiles[0]);closeModal();}catch(e){importFeedback(e.message,true);input.value='';}finally{input.disabled=false;}};}
+async function readJsonFile(f,character=false){if(f.size>30*1024*1024)throw Error('File limit is 30 MiB.');return parseImport(await f.text(),character);}
+function bindCharacterFiles(){const input=$('importFile');input.multiple=true;input.onchange=async()=>{if(!input.files.length)return;input.disabled=true;try{const data=await Promise.all([...input.files].map(f=>readJsonFile(f,true)));const databases=data.filter(isDatabase),profiles=data.filter(x=>!isDatabase(x));if(profiles.length>1)throw Error('Choose one character file and optionally a database JSON.');for(const db of databases)dbLoad(db);if(profiles.length)importCharacter(profiles[0]);closeModal();}catch(e){importFeedback(e.message,true);input.value='';}finally{input.disabled=false;}};}
 function bindFile(fn){const input=$('importFile');input.onchange=async()=>{const f=input.files[0];if(!f)return;input.disabled=true;importFeedback('Reading '+f.name+'…');try{if(f.size>30*1024*1024)throw Error('File limit is 30 MiB.');const data=parseImport(await f.text());fn(data);const msg=$('status').textContent;closeModal();status('Imported '+f.name+'. '+msg);}catch(e){importFeedback(e.message,true);input.value='';}finally{input.disabled=false;}};}
 function pickFile(fn,title='Import JSON file'){modal(title,fileControl());bindFile(fn);}
 // Exact icon names for WotLK item IDs, sourced from WotLK database item pages.
@@ -377,8 +473,8 @@ const normSpec=x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const simClasses=['','druid','hunter','mage','paladin','priest','rogue','shaman','warlock','warrior','deathknight'];
 const classKey=()=>{const p=state.profile,r=p?.raw??{},v=normSpec(p?.class);if(r.player?.class!=null&&r.class==null)return simClasses[Number(p.class)]||v.replace(/^class/,'');return specTable[v]?v:classIds[Number(p?.class)]??classIds[Math.log2(Number(r.classmask))+1]??'';};
 function specsFor(k){return (specTable[k]??[]).map(([name,model,params,role],i)=>({id:k+':'+normSpec(name),name,model,params,role:role??'dps',index:i}));}
-function inferredSpec(k,options){
- const r=state.profile?.raw??{},trees=Array.isArray(r.talents)?r.talents:[];
+function inferredSpec(k,options,r=state.profile?.raw??{}){
+ const trees=Array.isArray(r.talents)?r.talents:[];
  const byName=v=>options.find(o=>normSpec(o.name)===normSpec(v)||(k==='druid'&&normSpec(v)==='feral'&&o.name==='Feral Combat'));
  const hits=trees.map(t=>{if(typeof t==='string')return byName(t);const direct=byName(t?.tree??t?.name??t?.spec);if(direct)return direct;const pts=t?.points;if(!Array.isArray(pts)||pts.length!==3||!pts.some(Number))return null;const idx=pts.map(Number).indexOf(Math.max(...pts.map(Number)));const treeNames=k==='druid'?['Balance','Feral Combat','Restoration']:(specTable[k]||[]).map(a=>a[0]);return byName(treeNames[idx]);}).filter(Boolean);
  const player=r.player;
@@ -628,7 +724,7 @@ $('gearRows').innerHTML=slots.map((s,i)=>`<tr><td class="slot">${s}</td><td>${br
 $('autoActions').classList.toggle('hidden',!state.unassigned.length);$('unassigned').innerHTML=state.unassigned.map((x,i)=>`<div class="toolbar" style="margin:7px 0">${brief(x)}<select id="assign${i}">${slots.map((s,j)=>`<option value="${j}">${s}</option>`).join('')}</select><button data-assign="${i}">Assign</button></div>`).join('');
 let statRows=shown.filter(k=>a.stats[k]||b.stats[k]);$('statRows').innerHTML=(incomplete?`<div class="notice">Incomplete data: ${a.missing.length+b.missing.length} unresolved item/gem/enchant references across both sets. Partial totals only; full estimate withheld.${state.unassigned.length?' Assign unmapped equipment first.':''}${!validCombo(state.candidate)?' Invalid unique item, Nightmare Tear or two-hand combination.':''}</div>`:'')+`<div class="scroll"><table><thead><tr><th>Gear stat (items + enhancements)</th><th>Base</th><th>New</th><th>Δ</th></tr></thead><tbody>${statRows.map(k=>{const v=a.stats[k]||0,w=b.stats[k]||0;return `<tr><td>${E(labels[k])}</td><td>${fmt(v)}</td><td>${fmt(w)}</td><td class="${w>v?'green':w<v?'red':''}">${delta(w-v)}</td></tr>`}).join('')}</tbody></table></div>`+(statRows.length?'':'<p>No known stats yet.</p>');
 $('capRows').innerHTML=Object.entries(capMap).map(([k,[c,o]])=>{const cap=num(state.settings[c]),val=(b.stats[k]||0)+num(state.settings[o]),pct=cap>0?Math.max(0,Math.min(100,val/cap*100)):0;return `<div class="cap"><div class="caphead"><span>${E(labels[k])}</span><b>${fmt(val)} / ${cap||'off'}</b></div><div class="bar"><i class="${pct>=100?'full':''}" style="width:${pct}%"></i></div><small>${incomplete?'Partial data · ':''}${cap?val>=cap?`${fmt(val-cap)} above target`:`${fmt(cap-val)} to target`:'No cap applied'}</small></div>`;}).join('');
-if(tab==='library')renderLibrary();if(tab==='optimizer')renderPool();if(tab==='settings')renderSettings();}
+gemSummary();renderGemPlan();if(tab==='library')renderLibrary();if(tab==='optimizer')renderPool();if(tab==='settings')renderSettings();}
 function renderSettings(){$('preset').value=state.settings.preset;$('units').value=state.settings.units;$('weightInputs').innerHTML=shown.map(k=>`<label>${labels[k]}<input type="number" step="0.01" id="w_${k}" value="${num(state.settings.weights[k])}"></label>`).join('');for(const k of ['baseDps',...Object.values(capMap).flat()])$(k).value=num(state.settings[k]);}
 function renderLibrary(){let all=Object.values(state.db),q=$('search').value.toLowerCase(),s=$('slotFilter').value;let matches=all.filter(x=>classAllows(x,s===''?null:+s)&&(!q||String(x.name??'').toLowerCase().includes(q)||String(x.id).includes(q))&&(s===''||possible(x).includes(+s)));matches.sort((a,b)=>num(b.ilvl)-num(a.ilvl)||String(a.name).localeCompare(String(b.name)));$('dbCount').textContent=`${fmt(all.length)} items · ${fmt(Object.keys(state.gems).length)} gems`;let rows=matches.slice(0,120);$('libRows').innerHTML=rows.map(x=>`<tr><td>${brief(itemRecord(x))}</td><td>${E(possible(x).map(i=>slots[i]).join(' / ')||'Unknown')}</td><td>${E(x.ilvl??'—')}</td><td>${E(Object.entries(statObject(x.stats)).filter(([k,v])=>v).slice(0,5).map(([k,v])=>`${v} ${k}`).join(' · ')||'—')}</td><td><button class="compact" data-lib="${x.id}">Use</button></td></tr>`).join('');$('libFoot').textContent=matches.length?`Showing ${rows.length} of ${matches.length} matches. Refine the search to see more.`:'No matching items. Import a database or add a custom item.';}
 function poolAdd(slot,item){
@@ -768,6 +864,208 @@ function classAllows(record,slot){
 }
 function candidateSlots(record){const allowed=possible(record).slice();if(isTwoHand(record)){if(!allowed.includes(14))allowed.push(14);if(titanGripMode()&&[1,4,9].includes(record.weaponType))allowed.push(15);}return [...new Set(allowed)].filter(i=>classAllows(record,i));}
 function chooserAllows(record,s){return candidateSlots(record).includes(equipTarget(s,record));}
+let gemPreview=null,gemUndo=null,gemContextKey=null;
+function gemSummary(){
+ const p=state.profile;
+ $('gemSummary').hidden=!p;
+ if(!p)return;
+ const gear=[...state.base,...state.unassigned].filter(Boolean);
+ const ids=gear.flatMap(x=>x.gems||[]).filter(Boolean);
+ const unknown=ids.filter(id=>!state.gems[id]).length;
+ const enchants=gear.filter(x=>x.enchant).length;
+ const missing=gear.reduce((n,x)=>n+(socketsOf(x)||[]).filter((_,i)=>!x.gems?.[i]).length,0);
+ const count=(n,label)=>n+' '+label+(n===1?'':'s');
+ const parts=[count(ids.length,'equipped gem'),count(enchants,'enchant')];
+ if(unknown)parts.push(count(unknown,'unknown gem ID'));
+ if(missing)parts.push(count(missing,'empty or unreported socket'));
+ if(!ids.length)parts.push('For actual gems, import the saved Armory character page or a WoWSims export.');
+ $('gemSummaryText').textContent=parts.join(' · ');
+}
+function gemModel(context){
+ const key=context.profile;
+ const alias={'hunter:mm':'hunter:marksmanship','hunter:sv':'hunter:survival','hunter:bm':'hunter:beastmastery',
+  'deathknight:unholydw':'deathknight:unholy','deathknight:bloodtank':'deathknight:blood',
+  'rogue:combatcqc':'rogue:combat','mage:frostfire':'mage:fire','priest:smite':'priest:discipline'};
+ const spc=specsFor(classKey()).find(s=>s.id===(alias[key]||key))||activeSpec();
+ const role=key==='deathknight:bloodtank'?'tank':key==='priest:smite'?'dps':spc?.role;
+ const type=spc?.model==='shadow'?'caster':spc?.model;
+ const meta=role==='healer'?41401:role==='tank'?41380:type==='caster'?41285:41398;
+ const name=({'priest:smite':'Smite','deathknight:bloodtank':'Blood tank','deathknight:unholydw':'Unholy (dual wield)',
+   'mage:frostfire':'Frostfire','rogue:combatcqc':'Combat (fists / daggers)'})[key]||spc?.name;
+ if($('gemPriority').value==='weights'){
+   const relevant=Object.keys(state.settings.weights).filter(k=>num(state.settings.weights[k])!==0);
+   if(!relevant.length)throw Error('Set your stat weights in Settings before planning gems.');
+   return {name:'Stat weights · '+state.settings.preset,meta,relevant,score,unit:'EP',spc};
+ }
+ if(!spc)throw Error('Select a specialization or plan using your stat weights.');
+ if(role!=='dps'){
+   const p=GearGems.priorities[spc.id]||GearGems.priorities[role];
+   const relevant=Object.keys(p);
+   return {name:name+' · '+role+' priorities',meta,relevant,unit:'EP',spc,
+     score:stats=>relevant.reduce((n,k)=>n+p[k]*num(stats[k]),0)};
+ }
+ const weapon=slot=>Number(enrich(state.candidate[slot])?.weaponType)||0;
+ const race=context.race||GearRules.enumValue(simRace(state.profile),GearRules.races,'race');
+ return {name,meta,unit:'EP',spc,...GearGems.damageModel(key,{...context,race,mainHand:weapon(14),offHand:weapon(15)})};
+}
+function gemPieces(gear){
+ const pieces=[],known={};
+ for(const [slot,item] of gear.entries()){
+  if(!item)continue;
+  const name=enrich(item).name,natural=naturalSockets(item),colors=socketsOf(item);
+  if(item.statsIncludeEnhancements)throw Error(name+' already includes gem stats. Use the base item stats to plan gems.');
+  if(!colors)throw Error('Socket data missing for '+name+'. Load the item database first.');
+  if(colors.length>natural.length+Number([5,6,7].includes(slot)))throw Error('Check extra sockets on '+name+'.');
+  const ids=item.gems||[];
+  for(const id of ids){
+    const g=state.gems[id];
+    if(id&&g?.stats)known[id]={...g,id,color:gemColor(g.color),stats:dualGemStats(statObject(g.stats))};
+  }
+  if(colors.length||ids.some(Boolean))pieces.push({slot,name,ids,colors,natural:natural.length,bonus:socketBonusStats(enrich(item))});
+ }
+ return {pieces,known};
+}
+function makeGemPlan(context){
+ if(state.unassigned.length)throw Error('Assign all items before planning gems.');
+ if(num(state.profile.level)&&num(state.profile.level)!==80)throw Error('Gem suggestions use level 80 equipment.');
+ const gear=state.candidate,{pieces,known}=gemPieces(gear);
+ if(new Set(context.professions).size!==context.professions.length)throw Error('Select two different professions.');
+ if(!pieces.some(p=>p.colors.length))throw Error('No sockets found on Candidate. Check the item data.');
+ const model=gemModel(context);
+ const bare=sumGear(gear.map(item=>item?{...item,gems:[]}:null));
+ const skill=name=>state.profile.raw?.professions?.find?.(p=>GearRules.clean(p?.name)===name)?.skill;
+ const jc=skill('jewelcrafting'),smith=skill('blacksmithing');
+ const jewelcrafting=context.professions.includes(7)&&(jc==null||Number(jc)>=350);
+ const installedEyes=pieces.some(p=>p.ids.some(id=>state.gems[id]?.requiredProfession===7));
+ if(installedEyes&&!jewelcrafting&&(jc!=null||context.professions.length===2))
+   throw Error('Equipped Dragon’s Eyes require Jewelcrafting 350. Check the gems and professions on Candidate.');
+ const smithSocket=pieces.some(p=>[5,6].includes(p.slot)&&p.colors.length>p.natural);
+ if(smithSocket&&((smith!=null&&Number(smith)<400)||(!context.professions.includes(2)&&context.professions.length===2)))
+   throw Error('Extra wrist and hand sockets require Blacksmithing 400. Check the socket layout and professions.');
+ const plan=GearGems.recommend({...model,pieces,known,baseStats:bare.stats,jewelcrafting,emptyOnly:$('gemScope').value==='empty'});
+ let next=clone(gear);
+ for(const s of plan.sockets){
+  const gems=next[s.slot].gems??=[];
+  gems[s.index]=s.recommended;
+ }
+ if(!validCombo(next)||gemIssues(next).errors.length)throw Error('Review unique items, gems and extra sockets on Candidate.');
+ const current=sumGear(gear),future=sumGear(next);
+ const complete=!current.missing.length&&!future.missing.length;
+ const gain=model.score(future.stats)-model.score(current.stats);
+ const active=gear=>gemIssues(gear).meta.every(m=>m.endsWith(': active'));
+ const full=plan.sockets.every(s=>s.id);
+ if(full&&gain<=1e-8&&active(gear)&&validCombo(gear)&&!gemIssues(gear).errors.length){
+  // Never trade a valid full set for an equal or lower scoring arrangement.
+  for(const s of plan.sockets)s.recommended=s.id;
+  next=clone(gear);
+ }
+ const changes=plan.sockets.filter(s=>s.id!==s.recommended);
+ return {gear:next,sockets:plan.sockets,changes,model,complete,gain:changes.length?gain:0,jewelcrafting,
+   currentStats:current.stats,nextStats:changes.length?future.stats:current.stats};
+}
+function gemTile(id,caption,changed=false){
+ const g=state.gems[id],color=gemColor(g?.color);
+ const hue=['','#c2cad8','#ff827d','#68aeff','#f4ce69','#68d49b','#ffac67','#c69bff','#f3e8ec'][color];
+ const stat=g?gemStatsText(g)+([41285,41398].includes(id)?' · +3% critical damage':''):'';
+ return `<div class="gemTile ${changed?'recommendation':''}" data-caption="${caption}">
+   ${g?`<span class="diamond" style="--gem:${hue}"></span>`:''}${E(g?.name||(id?'Unknown':'Empty'))}
+   <small>${id?'#'+id+' · '+E(stat):'No gem reported'}</small></div>`;
+}
+function gemRows(rows){
+ return '<div class="gemChanges gemHead"><div>Item &amp; socket</div><div>Current Candidate</div><div>Recommended</div></div>'+
+ rows.map(s=>{
+   const item=enrich(state.candidate[s.slot]);
+   const label=slots[s.slot]+' · '+(s.index+1)+'. '+(s.extra?'Extra prismatic':socketNames[s.color]);
+   return `<div class="gemChanges"><div class="gemTile"><span class="gemItem">${E(label)}</span><small>${E(item.name)} · #${item.id}</small></div>
+     ${gemTile(s.id,'Current')}${gemTile(s.recommended,'Recommended',s.id!==s.recommended)}</div>`;
+ }).join('');
+}
+function drawGemPlan(plan,context){
+ const {gear,changes,sockets,model,gain,complete}=plan;
+ const kept=sockets.filter(s=>s.id===s.recommended);
+ const bonuses=items=>items.filter(item=>item&&gemBonusMatches(item)).length;
+ const meta=gemIssues(gear).meta[0]||'No meta socket';
+ const quantities=new Map();
+ for(const s of changes)quantities.set(s.recommended,(quantities.get(s.recommended)||0)+1);
+ const needs=[...quantities].map(([id,count])=>`<span><b>${count}×</b>${E(state.gems[id]?.name)} · #${id}</span>`).join('');
+ const notes=[model.weights?'Ranked by reference stat weights from ICC simulations. Check DPS for your build and encounter.':
+   $('gemPriority').value==='weights'?'Ranked by the stat weights and caps in Settings.':
+   'Illustrative stat priorities. Healing and survivability are not simulated.'];
+ const caps=model.caps;
+ if(caps&&complete){
+   const stat=model.weights.spellHit?'spellHit':'hit';
+   const from=plan.currentStats[stat]||0,to=plan.nextStats[stat]||0;
+   const label=stat==='spellHit'?'Spell hit':model.weights.whiteHit?'Special attack hit':'Hit';
+   notes.push(label+' rating '+fmt(from)+' → '+fmt(to)+' (cap '+Math.ceil(caps[stat])+').');
+   if(caps.focusedAim!=null)notes.push('Focused Aim '+caps.focusedAim+'/3.');
+   if(model.weights.whiteHit)notes.push('Hit above the special attack cap can still help dual wield.');
+ }
+ if(!complete)notes.push('Incomplete gear stats. The estimate is hidden and the suggestions are provisional.');
+ if(context.external)notes.push('Combat keeps the imported rotation and buffs.');
+ const eyes=sockets.filter(s=>state.gems[s.recommended]?.requiredProfession===7).length;
+ if(plan.jewelcrafting||eyes)notes.push(eyes+' of 3 Dragon’s Eyes. Requires Jewelcrafting 350.');
+ if(sockets.some(s=>s.extra&&s.slot!==7))notes.push('Extra wrist and hand sockets require Blacksmithing.');
+ $('gemPlanStatus').textContent=model.name+' · '+(changes.length?changes.length+' of '+sockets.length+' sockets would change.':'No changes suggested for these sockets.');
+ $('gemPlanBody').innerHTML=`<div class="gemOverview">
+  <div><small>Stat score change</small><strong class="${gain>0?'green':''}">${complete?delta(gain)+' '+model.unit:'Unavailable'}</strong></div>
+  <div><small>Active socket bonuses</small><strong>${bonuses(state.candidate)} → ${bonuses(gear)}</strong></div>
+  <div><small>Recommended meta</small><strong>${E(meta)}</strong></div></div>
+  <p class="hint">${E(notes.join(' '))}</p>
+  ${changes.length?'<h3>Gems to socket</h3><div class="gemNeed">'+needs+'</div>'+gemRows(changes):''}
+  ${kept.length?'<details '+(!changes.length?'open':'')+'><summary>Unchanged sockets ('+kept.length+')</summary>'+gemRows(kept)+'</details>':''}`;
+ $('applyGemPlan').hidden=!changes.length;
+ $('simGemCheck').hidden=!changes.length||!window.gearLabGemContext||model.spc?.role==='healer'&&context.profile!=='priest:smite';
+ $('gemLoadData').hidden=complete;
+}
+function renderGemPlan(){
+ if(gemUndo&&(gemUndo.profile!==state.profile||gemUndo.key!==gearKey(state.candidate)))gemUndo=null;
+ if(tab!=='gems')return;
+ $('undoGemPlan').hidden=!gemUndo;
+ $('applyGemPlan').hidden=$('simGemCheck').hidden=$('gemLoadData').hidden=true;
+ $('gemPlanBody').replaceChildren();
+ gemPreview=null;
+ try{
+  if(!state.profile)throw Error('Import a character to see gem recommendations.');
+  if(hydrating){$('gemPlanStatus').textContent='Loading item and socket data…';return;}
+  const raw=state.profile.raw||{},player=raw.player;
+  const profs=Array.isArray(raw.professions)?raw.professions:[player?.profession1,player?.profession2];
+  const context=window.gearLabGemContext?.()||{profile:GearRules.presetFor(window.gearLabSimInputs()),
+    professions:profs.map(p=>GearRules.enumValue(p?.name??p,GearRules.professions,'profession')).filter(Boolean),
+    talents:player?.talentsString,glyphs:player?.glyphs,raid:dpsConfig().raid};
+  gemContextKey=JSON.stringify(context);
+  const plan=makeGemPlan(context);
+  drawGemPlan(plan,context);
+  if(plan.changes.length)gemPreview={profile:state.profile,key:gearKey(state.candidate),gear:plan.gear};
+ }catch(e){
+  $('gemPlanStatus').textContent=e.message;
+  $('gemLoadData').hidden=!state.profile||!auditEntries().some(r=>r.issues.size);
+ }
+}
+window.gearLabRefreshGems=()=>{
+ if(tab!=='gems')return;
+ try{if(JSON.stringify(window.gearLabGemContext?.())===gemContextKey)return;}
+ catch(_){/* Display any invalid settings in the planner, without breaking the simulator. */}
+ renderGemPlan();
+};
+window.gearLabGemProposal=()=>gemPreview?.profile===state.profile&&gemPreview?.key===gearKey(state.candidate)?simSet(gemPreview.gear):null;
+$('showGemPlan').onclick=()=>{setTab('gems');$('gems').scrollIntoView({block:'start'});};
+$('gemLoadData').onclick=()=>void hydrateMissing(true);
+$('gemScope').onchange=$('gemPriority').onchange=()=>render();
+$('applyGemPlan').onclick=()=>{
+ if(!window.gearLabGemProposal())return;
+ gemUndo={profile:state.profile,key:gearKey(gemPreview.gear),before:clone(state.candidate)};
+ state.candidate=clone(gemPreview.gear);
+ refresh();
+ status('Applied recommended gems to Candidate. Equipped is unchanged.');
+};
+$('undoGemPlan').onclick=()=>{
+ if(gemUndo?.profile!==state.profile||gemUndo?.key!==gearKey(state.candidate))return;
+ state.candidate=gemUndo.before;
+ gemUndo=null;
+ refresh();
+ status('Restored the previous Candidate gems.');
+};
+
 function gemChips(it,s,kind){if(!it)return '';const a=socketsOf(it),ids=it.gems||[];if(!a&&!ids.some(Boolean))return '';if(a?.length===0&&!ids.some(Boolean))return '';return '<div class="gemline">'+Array.from({length:Math.max(a?.length||0,ids.length)},(_,i)=>{const g=state.gems[ids[i]],col=a?.[i]||0;return `<button class="gemchip" data-color="${col}" data-gems="${s}" data-gear="${kind}" title="${E(g?g.name+' · '+gemStatsText(g):ids[i]?'Unknown gem #'+ids[i]:'Empty '+(socketNames[col]||'unknown')+' socket')}">${g?'◆ '+E(g.name):ids[i]?'◆ #'+ids[i]:'◇ '+E(socketNames[col]||'Socket')}</button>`;}).join('')+'</div>';}
 function gemEditor(s,kind='candidate'){
  const gear=kind==='base'?state.base:state.candidate,it=gear[s];if(!it)return;let obj=clone(it),x=enrich(it),natural=naturalSockets(it),extra=extraSocketCount(it,natural),draft=[...(it.gems||[])];
@@ -785,12 +1083,12 @@ function gemEditor(s,kind='candidate'){
  const commit=both=>{if(natural===null){$('gemLayoutMsg').textContent='Verify or enter the natural socket layout first.';return;}update();const a=socketsOf(obj);if(obj.gems.some((id,i)=>id&&(!state.gems[id]||!gemFits(a[i],state.gems[id]))))return alert('Unknown or incompatible gem. Correct the socket before saving.');const trial=gear.slice();trial[s]=obj;if(gemIssues(trial).errors.length)return alert(gemIssues(trial).errors.join('\n'));gear[s]=clone(obj);if(both&&state.candidate[s]?.id===obj.id)state.candidate[s]=clone(obj);if(kind==='candidate')poolAdd(s,obj);refresh();closeModal();status('Saved '+kind+' gems · DPS recalculated.');};$('gemCommit').onclick=()=>commit(false);if($('gemBoth'))$('gemBoth').onclick=()=>commit(true);$('gemClear').onclick=()=>{draft=[];draw();};draw();
 }
 async function fetchGem(id){const errors=[];try{const gem=(await verifiedDatabase()).db.gems.find(g=>g.id===Number(id));if(gem)return gem;}catch(e){errors.push(e.message);}for(const [url,source] of [[wowheadURL(id),'Wowhead WotLK'],[warcraftURL(id),'WarcraftDB WotLK']]){try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);let p=await r.json();p=p[id]??p.data?.[id]??p.data??p.item??p;if(!p?.name||typeof(p.tooltip??p.html??p.description)!=='string')throw Error('Invalid gem response');const lines=tooltipLines(p.tooltip??p.html??p.description);const text=lines.join(' ');let color=gemColor(p.color??p.gemColor);if(!color){if(/only fits in a meta gem slot/i.test(text))color=1;else if(/matches any socket/i.test(text))color=8;else {const m=text.match(/matches (?:a |an )?(red|blue|yellow)(?:\s+(?:or|and)\s+(?:a |an )?(red|blue|yellow))?\s+socket/i);if(m){const set=[gemColor(m[1]),gemColor(m[2])].sort();color=m[2]?({'2,3':7,'2,4':6,'3,4':5})[set.join(',')]:gemColor(m[1]);}}}if(!color)throw Error('Gem color not recognized');let stats={};const re=/\+(\d+)\s+(All Stats|Armor Penetration Rating|Spell Penetration|Spell Power|Attack Power|Critical Strike Rating|Hit Rating|Haste Rating|Expertise Rating|Defense Rating|Dodge Rating|Parry Rating|Resilience Rating|Strength|Agility|Stamina|Intellect|Spirit|Mana per 5 sec)/gi;for(const m of text.matchAll(re)){if(/all stats/i.test(m[2]))for(const k of ['str','agi','sta','int','spi'])stats[k]=+m[1];else if(/mana per/i.test(m[2]))stats.mp5=+m[1];else Object.assign(stats,statObject({[m[2]]:+m[1]}));}if(!Object.keys(stats).length)throw Error('Gem stats not recognized');return {id,name:p.name,color,stats:dualGemStats(stats),source};}catch(e){errors.push(source+': '+e.message);}}throw Error(errors.join(' · '));}
-function chooser(s){modal('Choose '+slots[s],`<label class="field"><span>Search by item ID or name</span><input id="pickSearch" style="width:100%" placeholder="e.g. 50661 or Wowhead item URL"></label><div class="actions" style="margin:8px 0"><button class="primary" id="pickLookup">Find ID & equip candidate</button><button id="pickManual">Paste tooltip</button></div><p id="pickFeedback" class="hint" role="status" aria-live="polite">Exact ID: local database, verified Poli93, then Wowhead WotLK. Press Enter or click Find.</p><div id="pickFallback" class="hidden"></div><div class="list" id="pickList"></div><div class="actions" style="margin-top:12px"><button id="pickCustom">Custom item</button><button id="pickEmpty">Empty slot</button><button id="pickBase">Restore equipped</button></div>`);
+function chooser(s){modal('Choose '+slots[s],`<label class="field"><span>Search by item ID, name or item link</span><input id="pickSearch" style="width:100%" placeholder="Item ID, WoW link or Wowhead URL"></label><div class="actions" style="margin:8px 0"><button class="primary" id="pickLookup">Find ID & equip candidate</button><button id="pickManual">Paste tooltip</button></div><p id="pickFeedback" class="hint" role="status" aria-live="polite">Exact ID: local database, verified Poli93, then Wowhead WotLK. Press Enter or click Find.</p><div id="pickFallback" class="hidden"></div><div class="list" id="pickList"></div><div class="actions" style="margin-top:12px"><button id="pickCustom">Custom item</button><button id="pickEmpty">Empty slot</button><button id="pickBase">Restore equipped</button></div>`);
  const input=$('pickSearch'), feedback=$('pickFeedback'), btn=$('pickLookup'), fallback=$('pickFallback');let generation=0;if(s===14||s===15)feedback.textContent+=' Two-handed weapons replace both melee slots (except Fury).';
  const draw=()=>{let q=input.value.toLowerCase(),id=idOf(input.value);$('pickList').innerHTML=Object.values(state.db).filter(x=>chooserAllows(x,s)&&(String(x.name??'').toLowerCase().includes(q)||String(x.id).includes(q)||x.id===id)).sort((a,b)=>num(b.ilvl)-num(a.ilvl)).slice(0,100).map(x=>`<button data-choose="${x.id}" data-slot="${s}"><span class="itemline">${itemIcon(x)}<span>${E(x.name||'Item #'+x.id)}</span></span><small>${E(x.ilvl??'')} · #${x.id}</small></button>`).join('')||'<p>No local matches. Enter an exact item ID to look it up online.</p>';};
  const message=(txt,err=false)=>{feedback.textContent=txt;feedback.className=err?'hint danger':'hint';};
  const current=g=>$('modal').open&&$('pickSearch')===input&&g===generation;
- const use=(record,id)=>{const allowed=candidateSlots(record);if(record.stats==null)throw Error("No static stats were recognized. Paste the complete WotLK tooltip.");if(!allowed.length)throw Error('Item #'+id+' is unavailable to this class or specialization.');if(!chooserAllows(record,s))throw Error(`${record.name} (#${id}) belongs to ${allowed.map(i=>slots[i]).join(' / ')||'an unknown slot'}, not ${slots[s]}. Candidate unchanged.`);mergeMetadata(id,record);const result=apply(s,itemRecord(state.db[id]));status(`Candidate ${slots[result.target]}: ${record.name} (#${id}) · ${record.source||'Local database'}${record.lookupNotes?' · DPS updates automatically; known effects included.':''}${result.note?' · '+result.note:''}`);};
+ const use=(record,id)=>{const allowed=candidateSlots(record);if(record.stats==null)throw Error("No static stats were recognized. Paste the complete WotLK tooltip.");if(!allowed.length)throw Error('Item #'+id+' is unavailable to this class or specialization.');if(!chooserAllows(record,s))throw Error(`${record.name} (#${id}) belongs to ${allowed.map(i=>slots[i]).join(' / ')||'an unknown slot'}, not ${slots[s]}. Candidate unchanged.`);mergeMetadata(id,record);const recordFromLink=itemRecord(input.value);const result=apply(s,{...itemRecord(state.db[id]),gems:recordFromLink?.gems||[],enchant:recordFromLink?.enchant||0});status(`Candidate ${slots[result.target]}: ${record.name} (#${id}) · ${record.source||'Local database'}${record.lookupNotes?' · DPS updates automatically; known effects included.':''}${result.note?' · '+result.note:''}`);};
  const showManual=id=>{fallback.classList.remove('hidden');fallback.innerHTML=`<p class="hint">Paste the complete English WotLK tooltip for #${id}, or the <a href="${wowheadURL(id)}" target="_blank" rel="noopener">Wowhead tooltip JSON</a> / <a href="${warcraftURL(id)}" target="_blank" rel="noopener">WarcraftDB JSON</a>. <a href="https://www.wowhead.com/wotlk/item=${id}" target="_blank" rel="noopener">View WotLK item</a>.</p><textarea id="pickJson" rows="8" style="width:100%" placeholder="Paste tooltip JSON, HTML or text (including name and slot)"></textarea><button id="pickPaste" class="primary">Import tooltip & equip</button>`;$('pickPaste').onclick=()=>{try{const data=manualTooltip($('pickJson').value,id);use(tooltipRecord(data,id,'Manual WotLK tooltip'),id);}catch(err){message(err.message,true);}};};
  $('pickManual').onclick=()=>{const id=idOf(input.value);if(!id){message('Enter the item ID first.',true);return;}generation++;btn.disabled=false;showManual(id);message('Paste the complete tooltip, then click Import tooltip & equip.');};
  const run=async()=>{const id=idOf(input.value);if(!id){message('Enter a valid numeric item ID or Wowhead item URL.',true);return;}const g=++generation;btn.disabled=true;fallback.classList.add('hidden');message(`Looking up #${id}…`);try{const d=state.db[id]??verifiedItems[id];if(d&&recordComplete(d,isDamageWeapon(d,s))){use(d,id);return;}if(d&&possible(d).length&&!chooserAllows(d,s))throw Error(`${d.name} belongs to ${possible(d).map(i=>slots[i]).join(' / ')}, not ${slots[s]}. Candidate unchanged.`);const record=await fetchTooltip(id,d?isDamageWeapon(d,s):s===14);if(current(g))use(record,id);}catch(e){if(!current(g))return;message(e.message,true);showManual(id);}finally{if(current(g))btn.disabled=false;}};
@@ -867,13 +1165,49 @@ function optimize(){
  status(`Checked ${total.toLocaleString()} combinations by stat weights. Invalid gear and alternatives with missing stats were omitted.`);
  if(!best.length)alert('No valid combinations. Check weapon and unique-item constraints.');
 }
-function apiUrl(){const name=$('char').value.trim();if(!/^[A-Za-z]{2,24}$/.test(name))throw Error('Enter a valid character name.');return `https://armory.warmane.com/api/character/${encodeURIComponent(name)}/${$('realm').value}/summary`;}
-$('api').onclick=()=>{try{window.open(apiUrl(),'_blank','noopener');}catch(e){status(e.message,'error');}};
-$('sync').onclick=async()=>{try{const url=apiUrl();$('sync').disabled=true;status('Contacting Warmane Armory…');const endpoint=localServer?`/api/armory?name=${encodeURIComponent($('char').value.trim())}&realm=${encodeURIComponent($('realm').value)}`:url;const res=await fetch(endpoint,{signal:AbortSignal.timeout(22000)});const j=await res.json();if(!res.ok)throw Error(j.error||`HTTP ${res.status}`);importCharacter(j,{source:j.source??url});}catch(e){status(`${e.message} — use Open API JSON, save the response as a file, and Import character. Direct sync depends on Armory cross-origin permissions. You can import the JSON manually.`,'error');}finally{$('sync').disabled=false;}};
-$('import').onclick=()=>{modal('Import character',`<p>Select a saved Warmane API or WoWSims JSON file. You may select db.json and character JSON together (Ctrl+click); the database is loaded first. Or paste character JSON below.</p>${fileControl()}<label class="field" style="display:block"><span>Or paste JSON</span><textarea id="paste" placeholder="Paste JSON here" style="display:block;width:100%"></textarea></label><div class="actions"><button class="primary" id="pasteGo">Import pasted JSON</button></div>`);bindCharacterFiles();$('pasteGo').onclick=()=>{try{importCharacter(parseImport($('paste').value));closeModal();}catch(e){importFeedback(e.message,true);}};};
+function armoryUrl(json=false){return GearImport.armoryUrl($('char').value.trim(),$('realm').value,json);}
+for(const id of ['api','armoryPage']){
+ $(id).onclick=()=>{
+  try{
+   window.open(armoryUrl(id==='api'),'_blank','noopener');
+   if(id==='armoryPage')status('Save the character page as HTML (Ctrl+S), then use Import character. The page includes socketed gems and enchants.');
+  }catch(e){status(e.message,'error');}
+ };
+}
+$('sync').onclick=async()=>{
+ const name=$('char').value.trim(),realm=$('realm').value,prior=state.profile;
+ try{
+  armoryUrl();
+  $('sync').disabled=true;
+  status('Reading equipment and socketed gems from Warmane Armory…');
+  let character;
+  if(localServer){
+   const endpoint='/api/armory?'+new URLSearchParams({name,realm});
+   const response=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(22000)});
+   character=await response.json();
+   if(!response.ok)throw Error(character.error||'Armory unavailable.');
+  }else character=await GearImport.fetchCharacter(name,realm);
+  if(state.profile!==prior||name!==$('char').value.trim()||realm!==$('realm').value)return;
+  importCharacter(character,{source:character.source||'Warmane Armory'});
+ }catch(e){
+  status(e.message+' — For gems, use Open Armory page, save as HTML (Ctrl+S) and Import character. Browsers can block direct sync.','error');
+ }finally{$('sync').disabled=false;}
+};
+$('import').onclick=()=>{
+ modal('Import character',`<p>For equipped gems and enchants, save the Warmane character summary page as HTML (Ctrl+S). You can also import WoWSims or Armory JSON. The summary API often omits gems.</p>
+ ${fileControl(true)}
+ <label class="field" style="display:block"><span>Or paste JSON or the Armory page source</span><textarea id="paste" placeholder="Paste JSON or Armory HTML" style="display:block;width:100%"></textarea></label>
+ <div class="actions"><button class="primary" id="pasteGo">Import pasted character</button></div>`);
+ bindCharacterFiles();
+ $('pasteGo').onclick=()=>{try{importCharacter(parseImport($('paste').value,true));closeModal();}catch(e){importFeedback(e.message,true);}};
+};
 $('quickDb').onchange=async()=>{const f=$('quickDb').files[0];if(!f)return;try{status('Reading '+f.name+'…');dbLoad(await readJsonFile(f));}catch(e){status(e.message,'error');}finally{$('quickDb').value='';}};
 $('cacheIcons').onclick=cacheGearIcons;
-$('portable').onclick=()=>{try{if(!Object.keys(state.db).length)throw Error('Import db.json first.');const lib=JSON.stringify({db:state.db,gems:state.gems,enchants:state.enchants}).replace(/</g,'\\u003c');const html=globalThis.gearRulesFactory?sourceHTML.replace(/<script src="\.\/sim-rules\.js[^"]*"><\/script>/,()=>'<script>'+gearRulesSource+'<\/script>'):sourceHTML;const h=html.replace(/(<script type="application\/json" id="embeddedLibrary">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+lib+b);const url=URL.createObjectURL(new Blob([h],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download='Warmane-Gear-Lab-Offline-With-Database.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Portable HTML exported with '+Object.keys(state.db).length+' item records.');}catch(e){status(e.message,'error');}};
+$('portable').onclick=()=>{try{if(!Object.keys(state.db).length)throw Error('Import db.json first.');const lib=JSON.stringify({db:state.db,gems:state.gems,enchants:state.enchants}).replace(/</g,'\\u003c');const html=sourceHTML.replace(/<script src="\.\/sim-(rules|import|gems)\.js[^"]*"><\/script>/g,(tag,key)=>{
+ const module=key[0].toUpperCase()+key.slice(1),factory=globalThis['gear'+module+'Factory'];
+ if(!factory)throw Error('Reload the app to include the '+key+' module.');
+ return '<script>globalThis.Gear'+module+'=('+factory.toString()+')();<\/script>';
+});const h=html.replace(/(<script type="application\/json" id="embeddedLibrary">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+lib+b);const url=URL.createObjectURL(new Blob([h],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download='Warmane-Gear-Lab-Offline-With-Database.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Portable HTML exported with '+Object.keys(state.db).length+' item records.');}catch(e){status(e.message,'error');}};
 $('autoAssign').onclick=autoAssign;$('autoDbFile').onclick=()=>pickFile(dbLoad,'Import item database');$('dbImport').onclick=()=>pickFile(dbLoad,'Import item database');$('dbDownload').onclick=()=>{window.open('https://poli93.github.io/wotlk/assets/database/db.json','_blank','noopener');status('Save the opened JSON with Ctrl+S and select it under Offline database setup.');};$('custom').onclick=()=>customEditor();$('reset').onclick=()=>{state.candidate=clone(state.base);refresh();};$('optimize').onclick=optimize;$('search').oninput=renderLibrary;$('slotFilter').innerHTML='<option value="">All slots</option>'+slots.map((s,i)=>`<option value="${i}">${s}</option>`).join('');$('slotFilter').onchange=renderLibrary;$('close').onclick=closeModal;
 $('loadPreset').onclick=()=>{let p=$('preset').value;if(presets[p]){state.settings.weights=clone(presets[p]);state.settings.preset=p;state.settings.units='EP';refresh();}};
 $('saveSettings').onclick=()=>{state.settings.weights=Object.fromEntries(shown.map(k=>[k,num($('w_'+k).value)]));state.settings.preset='custom';state.settings.units=$('units').value;for(const k of ['baseDps',...Object.values(capMap).flat()])state.settings[k]=num($(k).value);refresh();status('Settings saved.');};
@@ -1005,13 +1339,48 @@ function simRace(profile){
  return ({1:'Human',2:'Orc',3:'Dwarf',4:'Night Elf',5:'Undead',6:'Tauren',7:'Gnome',8:'Troll',10:'Blood Elf',11:'Draenei'})[profile.race]||'';
 }
 function simEquipment(){return simSet(state.candidate);}
+window.gearLabPlayerSpec=player=>inferredSpec(classKey(),specsFor(classKey()),{player}).spec?.name;
 window.gearLabSimInputs=()=>{const p=state.profile;if(!p)return null;return{name:p.name,realm:p.realm,classKey:classKey(),race:simRace(p),spec:activeSpec()?.name||'',player:p.raw?.player,full:p.raw?.player&&p.raw?.encounter?p.raw:null,assumed:inferredSpec(classKey(),specsFor(classKey())).reason.startsWith('Assumed'),manualSpec:!!p.dpsSpec&&p.dpsSpec!=='auto',professions:Array.isArray(p.raw?.professions)?clone(p.raw.professions):[p.raw?.player?.profession1,p.raw?.player?.profession2].filter(Boolean),pool:state.pool,topGearOff:p.topGearOff,level:p.level,equipped:simSet(state.base),candidate:simSet(state.candidate),unassigned:state.unassigned.length};};
 $('exportGear').onclick=()=>download('gear-equipment.json',simEquipment());$('exportSim').onclick=()=>{let raw=state.profile?.raw||{};let out=raw.player?clone(raw):raw.gear?{...clone(raw),gear:simEquipment()}:{player:{name:String(state.profile?.name??'Imported'),...(typeof raw.race==='number'?{race:raw.race}:{}),...(typeof raw.class==='number'?{class:raw.class}:{})}};if(out.player){out.player.equipment=simEquipment();if(!raw.player&&globalThis.GearRules&&state.profile){
  const cls=GearRules.classes[classKey()],race=GearRules.enumValue(simRace(state.profile),GearRules.races,'race');
  if(cls)out.player.class=cls;if(race)out.player.race=race;
 }}download('wowsims-profile.json',out);status('Exported equipment profile. Armory imports may require selecting class, race, talents, glyphs and buffs in the simulator.');};
-$('demo').onclick=()=>{importCharacter({"name": "DemoPriest", "realm": "Icecrown", "level": "80", "race": "Human", "class": "Priest", "equipment": [{"item": "50661", "name": "Corp'rethar Ceremonial Crown", "transmog": ""}, {"item": "50182", "name": "Blood Queen's Crimson Choker", "transmog": ""}, {"item": "51175", "name": "Sanctified Crimson Acolyte Shoulderpads", "transmog": ""}, {"item": "50468", "name": "Drape of the Violet Tower", "transmog": ""}, {"item": "51176", "name": "Sanctified Crimson Acolyte Robe", "transmog": ""}, {"item": "52019", "name": "Precious's Ribbon", "transmog": ""}, {"item": "50032", "name": "Death Surgeon's Sleeves", "transmog": ""}, {"item": "51179", "name": "Sanctified Crimson Acolyte Gloves", "transmog": ""}, {"item": "50997", "name": "Circle of Ossus", "transmog": ""}, {"item": "51177", "name": "Sanctified Crimson Acolyte Leggings", "transmog": ""}, {"item": "49893", "name": "Sandals of Consecration", "transmog": ""}, {"item": "53490", "name": "Ring of Phased Regeneration", "transmog": ""}, {"item": "49990", "name": "Ring of Maddening Whispers", "transmog": ""}, {"item": "50366", "name": "Althor's Abacus", "transmog": ""}, {"item": "47041", "name": "Solace of the Defeated", "transmog": ""}, {"item": "51803", "name": "Tel'thas, Dagger of the Blood King", "transmog": ""}, {"item": "50423", "name": "Sundial of Eternal Dusk", "transmog": ""}, {"item": "50033", "name": "Corpse-Impaling Spike", "transmog": ""}], "talents": [{"tree": "Holy", "points": [11, 60, 0]}, {"tree": "Shadow", "points": [13, 0, 58]}]},{source:'Sample Priest equipment (not live)'});};
-document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;let d=el.dataset;if(d.gems!==undefined){gemEditor(+d.gems,d.gear||"candidate");return;}if(d.tab)setTab(d.tab);if(d.pick!==undefined)chooser(+d.pick);if(d.edit!==undefined){let i=+d.edit;customEditor(i,state.candidate[i]||state.base[i]);}if(d.choose!==undefined)apply(+d.slot,itemRecord(state.db[d.choose]));if(d.assign!==undefined){let i=+d.assign,s=+$('assign'+i).value;if(state.base[s]&&!confirm('Replace existing equipped slot?'))return;state.base[s]=state.unassigned.splice(i,1)[0];state.candidate[s]=clone(state.base[s]);refresh();}if(d.lib!==undefined){let it=itemRecord(state.db[d.lib]),o=candidateSlots(it);if(!o.length&&possible(it).length)return status('Incompatible item for the selected class.','error');if(o.length===1)apply(o[0],it);else{modal('Choose slot',`<select id="libSlot">${(o.length?o:slots.map((_,i)=>i)).map(i=>`<option value="${i}">${slots[i]}</option>`).join('')}</select><button id="libUse">Use candidate</button>`);$('libUse').onclick=()=>apply(+$('libSlot').value,it);}}if(d.remove!==undefined){let [i,j]=d.remove.split(',').map(Number);state.pool[i].splice(j,1);refresh();}if(d.result!==undefined){state.candidate=clone(optCache[+d.result].gear);refresh();setTab('gear');}if(d.profile!==undefined){let key=Object.keys(state.profiles)[+d.profile],p=state.profiles[key];storeProfile();Object.assign(state,clone(p));resolveUnassigned();optCache=[];save();render();closeModal();if(state.unassigned.length)void autoAssign();}if(d.deleteProfile!==undefined){let key=Object.keys(state.profiles)[+d.deleteProfile];if(confirm('Delete saved profile '+key+'?')){delete state.profiles[key];save();closeModal();}}});
-const gearRulesSource=globalThis.gearRulesFactory?'globalThis.gearRulesFactory='+globalThis.gearRulesFactory.toString()+';globalThis.GearRules=globalThis.gearRulesFactory();':'';
-const sourceHTML='<!doctype html>'+document.documentElement.outerHTML; seedVerified(); initDpsControls(); if(embeddedLibrary){resolveUnassigned();} if(location.protocol==='http:')fetch('/api/status').then(r=>r.json()).then(j=>{localServer=!!j.local;$('mode').textContent=localServer?'LOCAL SERVER · OFFLINE READY':'LOCAL WORKSPACE';}).catch(()=>{});render();
-</script><script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=simdb-6',{updateViaCache:'none'}).catch(e=>console.warn('Offline cache unavailable',e));</script><script src="./sim-comparison.js?v=simdb-6"></script><script src="./sim-beta.js?v=simdb-6"></script></body></html>
+// Sample Armory item links keep the demo on the same import path as real gear.
+const demoCharacter={"name":"DemoPriest","realm":"Icecrown","level":"80","race":"Human","class":"Priest","talents":[{"tree":"Holy","points":[11,60,0]},{"tree":"Shadow","points":[13,0,58]}],"professions":[{"name":"Inscription","skill":450},{"name":"Tailoring","skill":450}],
+ "equipment":[
+  {"item":"50661","name":"Corp'rethar Ceremonial Crown","rel":"item=50661&ench=3820&gems=3627:3531:0"},
+  {"item":"50182","name":"Blood Queen's Crimson Choker","rel":"item=50182&ench=0&gems=3531:0:0"},
+  {"item":"51175","name":"Sanctified Crimson Acolyte Shoulderpads","rel":"item=51175&ench=3838&gems=3531:0:0"},
+  {"item":"50468","name":"Drape of the Violet Tower","rel":"item=50468&ench=3722&gems=3582:0:0"},
+  {"item":"51176","name":"Sanctified Crimson Acolyte Robe","rel":"item=51176&ench=3832&gems=3563:3531:0"},
+  {"item":"52019","name":"Precious's Ribbon"},
+  {"item":"50032","name":"Death Surgeon's Sleeves","rel":"item=50032&ench=2332&gems=3582:0:0"},
+  {"item":"51179","name":"Sanctified Crimson Acolyte Gloves","rel":"item=51179&ench=3246&gems=3582:0:0"},
+  {"item":"50997","name":"Circle of Ossus","rel":"item=50997&ench=0&gems=3582:3563:3531"},
+  {"item":"51177","name":"Sanctified Crimson Acolyte Leggings","rel":"item=51177&ench=3719&gems=3582:3531:0"},
+  {"item":"49893","name":"Sandals of Consecration","rel":"item=49893&ench=3232&gems=3531:3531:0"},
+  {"item":"53490","name":"Ring of Phased Regeneration","rel":"item=53490&ench=0&gems=3563:0:0"},
+  {"item":"49990","name":"Ring of Maddening Whispers","rel":"item=49990&ench=0&gems=3531:0:0"},
+  {"item":"50366","name":"Althor's Abacus"},
+  {"item":"47041","name":"Solace of the Defeated"},
+  {"item":"51803","name":"Tel'thas, Dagger of the Blood King","rel":"item=51803&ench=3834&gems=0:0:0"},
+  {"item":"50423","name":"Sundial of Eternal Dusk"},
+  {"item":"50033","name":"Corpse-Impaling Spike"}
+ ]};
+$('demo').onclick=()=>importCharacter(clone(demoCharacter),{source:'Sample Priest · equipment links'});
+document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;let d=el.dataset;if(d.gems!==undefined){gemEditor(+d.gems,d.gear||"candidate");return;}if(d.tab)setTab(d.tab);if(d.pick!==undefined)chooser(+d.pick);if(d.edit!==undefined){let i=+d.edit;customEditor(i,state.candidate[i]||state.base[i]);}if(d.choose!==undefined){
+ let parsed;
+ try{parsed=itemRecord($('pickSearch')?.value);}
+ catch(error){$('pickFeedback').textContent=error.message;return;}
+ const item=itemRecord(state.db[d.choose]);
+ if(parsed?.id===item.id){item.gems=parsed.gems;item.enchant=parsed.enchant;}
+ apply(+d.slot,item);
+}if(d.assign!==undefined){let i=+d.assign,s=+$('assign'+i).value;if(state.base[s]&&!confirm('Replace existing equipped slot?'))return;state.base[s]=state.unassigned.splice(i,1)[0];state.candidate[s]=clone(state.base[s]);refresh();}if(d.lib!==undefined){let it=itemRecord(state.db[d.lib]),o=candidateSlots(it);if(!o.length&&possible(it).length)return status('Incompatible item for the selected class.','error');if(o.length===1)apply(o[0],it);else{modal('Choose slot',`<select id="libSlot">${(o.length?o:slots.map((_,i)=>i)).map(i=>`<option value="${i}">${slots[i]}</option>`).join('')}</select><button id="libUse">Use candidate</button>`);$('libUse').onclick=()=>apply(+$('libSlot').value,it);}}if(d.remove!==undefined){let [i,j]=d.remove.split(',').map(Number);state.pool[i].splice(j,1);refresh();}if(d.result!==undefined){state.candidate=clone(optCache[+d.result].gear);refresh();setTab('gear');}if(d.profile!==undefined){let key=Object.keys(state.profiles)[+d.profile],p=state.profiles[key];storeProfile();Object.assign(state,clone(p));resolveUnassigned();optCache=[];save();render();closeModal();if(state.unassigned.length)void autoAssign();}if(d.deleteProfile!==undefined){let key=Object.keys(state.profiles)[+d.deleteProfile];if(confirm('Delete saved profile '+key+'?')){delete state.profiles[key];save();closeModal();}}});
+const sourceHTML='<!doctype html>'+document.documentElement.outerHTML; seedVerified(); initDpsControls(); if(embeddedLibrary){resolveUnassigned();}
+if(/^https?:$/.test(location.protocol)&&['/','/index.html'].includes(location.pathname)){
+ fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(j?.local===true){localServer=true;$('mode').textContent='LOCAL SERVER · OFFLINE READY';}
+ }).catch(()=>{});
+}
+render();
+</script><script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=simdb-7',{updateViaCache:'none'}).catch(e=>console.warn('Offline cache unavailable',e));</script><script src="./sim-comparison.js?v=simdb-7"></script><script src="./sim-beta.js?v=simdb-7"></script></body></html>
